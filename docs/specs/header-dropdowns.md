@@ -49,6 +49,9 @@ documentation and the admin's own requests in the browser; nothing was decompile
 - A dropdown switch replaces its own segment of the address and keeps the segments below it. The list
   therefore sits at a parameter level under the language level, with a fixed default value (`all`), as
   Content hub's own list does (`content-hub/{workspace}/{language}/all/list`).
+- Found later, for the Forms tab (no language level, see [forms-tab.md](forms-tab.md)): when the list
+  follows the workspace level directly, a workspace switch drops the segments below it and lands on the
+  workspace level, where nothing is drawn. The navigation component puts the list's segment back.
 
 ### The left menu and Kentico's navigation
 

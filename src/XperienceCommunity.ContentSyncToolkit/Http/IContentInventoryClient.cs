@@ -30,4 +30,12 @@ public interface IContentInventoryClient
     /// <summary>The target's <c>ContentItemID</c> for each content item GUID it has, and its <c>WorkspaceID</c>.</summary>
     public Task<TargetItemIdsFetchResult> GetContentItemIdsAsync(
         string workspaceName, string languageName, IReadOnlyCollection<Guid> guids, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The target's forms, for the Forms tab. A target on an older toolkit version answers 404
+    /// (<see cref="FormInventoryFetchResult.EndpointMissing"/>); implementations written before this member
+    /// existed report an error.
+    /// </summary>
+    public Task<FormInventoryFetchResult> GetFormsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(FormInventoryFetchResult.Failed(ContentInventoryFetchStatus.Error));
 }

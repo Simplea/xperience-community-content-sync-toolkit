@@ -36,6 +36,7 @@ public class ContentSyncStatusAdminWiringTests
     // Before Kentico's own list (order 100): the application opens on its first page.
     [TestCase(typeof(ContentSyncPagesEntry), "pages", 10)]
     [TestCase(typeof(ContentSyncContentHubEntry), "content-hub", 20)]
+    [TestCase(typeof(ContentSyncFormsEntry), "forms", 30)]
     public void EveryMenuEntry_IsAPageOfKenticosApplication_BeforeItsList(Type entryType, string slug, int order)
     {
         var registration = Registration(entryType);
@@ -63,6 +64,20 @@ public class ContentSyncStatusAdminWiringTests
             Is.All.EqualTo(PageParameterConstants.PARAMETERIZED_SLUG));
     }
 
+    // /content-sync/forms/{workspace}/all: forms have no language, so the list is right under Kentico's
+    // workspace dropdown. See docs/specs/forms-tab.md.
+    [Test]
+    public void FormsList_SitsUnderItsWorkspaceLevel()
+    {
+        Assert.That(Registration(typeof(ContentSyncFormsWorkspaceLevel)).ParentType, Is.EqualTo(typeof(ContentSyncFormsEntry)));
+        Assert.That(Registration(typeof(ContentSyncFormsWorkspaceLevel)).TemplateName, Is.EqualTo(TemplateNames.WORKSPACE));
+        Assert.That(Registration(typeof(ContentSyncStatusFormsTab)).ParentType, Is.EqualTo(typeof(ContentSyncFormsWorkspaceLevel)));
+        Assert.That(Registration(typeof(ContentSyncStatusFormsTab)).ParameterDefaultValue, Is.EqualTo(ContentSyncStatusNavigation.ListSlug));
+        Assert.That(
+            new[] { typeof(ContentSyncFormsWorkspaceLevel), typeof(ContentSyncStatusFormsTab) }.Select(Registration).Select(registration => registration.Slug),
+            Is.All.EqualTo(PageParameterConstants.PARAMETERIZED_SLUG));
+    }
+
     // The levels below a menu entry have no menu entry or breadcrumb of their own: the menu highlights the
     // tab, and the breadcrumb names it.
     [TestCase(typeof(ContentSyncPagesChannelLevel))]
@@ -71,6 +86,8 @@ public class ContentSyncStatusAdminWiringTests
     [TestCase(typeof(ContentSyncContentHubWorkspaceLevel))]
     [TestCase(typeof(ContentSyncContentHubLanguageLevel))]
     [TestCase(typeof(ContentSyncStatusContentHubTab))]
+    [TestCase(typeof(ContentSyncFormsWorkspaceLevel))]
+    [TestCase(typeof(ContentSyncStatusFormsTab))]
     public void LevelsBelowTheMenuEntry_AreLeftOutOfTheMenuAndBreadcrumbs(Type pageType)
     {
         Assert.That(pageType.GetCustomAttribute<UINavigationAttribute>()?.Display, Is.False);
@@ -116,6 +133,9 @@ public class ContentSyncStatusAdminWiringTests
     [TestCase(typeof(ContentSyncPagesLanguageLevel))]
     [TestCase(typeof(ContentSyncContentHubWorkspaceLevel))]
     [TestCase(typeof(ContentSyncContentHubLanguageLevel))]
+    [TestCase(typeof(ContentSyncStatusFormsTab))]
+    [TestCase(typeof(ContentSyncFormsEntry))]
+    [TestCase(typeof(ContentSyncFormsWorkspaceLevel))]
     public void EveryPage_EvaluatesTheViewPermission(Type tabType)
     {
         var evaluated = tabType.GetCustomAttributesData()
@@ -139,6 +159,7 @@ public class ContentSyncStatusAdminWiringTests
     // The menu entry template asks for the default only when there's no usable remembered choice.
     [TestCase(typeof(ContentSyncPagesEntry))]
     [TestCase(typeof(ContentSyncContentHubEntry))]
+    [TestCase(typeof(ContentSyncFormsEntry))]
     public void DefaultTargetCommand_RequiresTheViewPermission(Type entryType)
     {
         var command = entryType.GetMethod(nameof(ContentSyncStatusEntryBase.GetDefaultTarget), BindingFlags.Public | BindingFlags.Instance)
@@ -246,6 +267,7 @@ public class ContentSyncStatusAdminWiringTests
     // The browser module builds the same addresses from a remembered choice (Client/src/navigation.ts).
     [TestCase("/content-sync/pages", 1, "en", "/content-sync/pages/1/en/all")]
     [TestCase("/content-sync/content-hub/", 12, "es-MX", "/content-sync/content-hub/12/es-MX/all")]
+    [TestCase("/content-sync/forms", 3, "", "/content-sync/forms/3/all")]
     public void ListPath_IsTheEntryThenScopeLanguageAndList(string entryPath, int scopeId, string languageName, string expected) =>
         Assert.That(ContentSyncStatusNavigation.ListPath(entryPath, scopeId, languageName), Is.EqualTo(expected));
 

@@ -284,6 +284,24 @@ case and to a workspace that doesn't exist, a browser reload and Refresh). The
 left menu stayed on every step, and only direct links and the reload loaded
 the page again.
 
+### Forms (1.0.0-beta.6)
+
+Checked in November 2026, while the Forms tab and Include forms were built; see
+[forms-tab.md](specs/forms-tab.md) and [include-forms.md](specs/include-forms.md).
+Content Sync syncs forms from `30.9.0`, and Xperience's Sync dialog has its Forms
+mode from `30.11.0`.
+
+- `31.11.0`, a second pair of Dancing Goat sites from Kentico's `31.11.0`
+  templates, where forms belong to workspaces: the Forms tab with each status,
+  the workspace dropdown (switching, Back and Forward with the left menu kept,
+  the last choice remembered), the removed-field warning, a sync of three forms
+  from Xperience's dialog, an editor with Forms permissions in some workspaces,
+  and Include forms with a page.
+- `31.9.1`, the repository's rig: the Forms tab without workspaces or dropdown,
+  a sync from a row, and Include forms on both tabs, as an administrator and as
+  an editor without Forms permissions.
+- `30.8.0`: no Forms tab and no Include forms; the other tabs as before.
+
 ## Updating versions
 
 - Retest and update the latest verified version after every Xperience refresh.

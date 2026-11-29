@@ -12,6 +12,7 @@ internal sealed class ContentInventoryClient(HttpClient httpClient, IContentSync
     private const string MovedItemsFeature = "items moved to another workspace";
     private const string RequiredObjectsFeature = "the check of content types, languages and channels before a sync";
     private const string ItemLinksFeature = "links to items only on the target";
+    private const string FormsFeature = "the Forms tab";
 
     public async Task<ContentInventoryFetchResult> GetWebPagesAsync(
         string channelName, string languageName, CancellationToken cancellationToken)
@@ -77,6 +78,30 @@ internal sealed class ContentInventoryClient(HttpClient httpClient, IContentSync
             cancellationToken);
 
         return ToItemIdsResult(ReportFeature(fetched, ItemLinksFeature));
+    }
+
+    public async Task<FormInventoryFetchResult> GetFormsAsync(CancellationToken cancellationToken)
+    {
+        // A list like the other tabs': the route chip's dot follows it. A 404 is an older target.
+        var fetched = await FetchAsync<FormInventoryResponse>($"{ContentSyncToolkitConstants.ControllerRoute}/forms", cancellationToken);
+        if (fetched.StatusCode == 404)
+        {
+            ReportFeature(fetched, FormsFeature);
+        }
+        else
+        {
+            ReportList(new Fetched<ContentInventoryResponse>(
+                fetched.Status,
+                fetched.Body is { } answered ? new ContentInventoryResponse(answered.SchemaVersion, answered.GeneratedAtUtc, []) : null,
+                fetched.Detail,
+                fetched.StatusCode));
+        }
+
+        var (status, body, _, statusCode) = fetched;
+
+        return body?.Forms is not null
+            ? FormInventoryFetchResult.Success([.. body.Forms.Select(form => form with { LastModified = ContentInventoryTime.ToUtc(form.LastModified) ?? form.LastModified })])
+            : FormInventoryFetchResult.Failed(FailureStatus(status), endpointMissing: statusCode == 404);
     }
 
     private static TargetItemIdsFetchResult ToItemIdsResult(Fetched<TargetItemIdsResponse> fetched)

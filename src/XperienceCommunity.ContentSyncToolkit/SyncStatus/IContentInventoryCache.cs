@@ -25,6 +25,18 @@ public interface IContentInventoryCache
     /// <summary>As <see cref="Set"/>, for the target's required objects.</summary>
     public void SetRequiredObjects(IReadOnlyList<RequiredObject> objects, TimeSpan ttl);
 
+    /// <summary>The target's forms, for the Forms tab. Implementations written before it existed cache nothing.</summary>
+    public bool TryGetForms(out IReadOnlyList<FormInventoryItem> forms)
+    {
+        forms = [];
+        return false;
+    }
+
+    /// <summary>As <see cref="Set"/>, for the target's forms.</summary>
+    public void SetForms(IReadOnlyList<FormInventoryItem> forms, TimeSpan ttl)
+    {
+    }
+
     /// <summary>
     /// Forgets everything cached, so the next status check fetches the target again. Called when a sync
     /// started from the status list ends. Does nothing unless an implementation supports it.

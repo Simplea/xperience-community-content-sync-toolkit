@@ -43,7 +43,7 @@ internal sealed class ContentSyncDialogBackend(
 /// </summary>
 internal abstract partial class ContentSyncStatusTabBase
 {
-    private const string DialogComponentStatusName = "@kentico/xperience-admin-base/ContentVersionStatus";
+    internal const string DialogComponentStatusName = "@kentico/xperience-admin-base/ContentVersionStatus";
     private const string ContentItemObjectType = "ContentItem";
 
     // Xperience's dialog type enum exists from 31.x; its protocol is the one the commands below answer.
@@ -83,7 +83,7 @@ internal abstract partial class ContentSyncStatusTabBase
         return new ContentSynchronizationComponent { Properties = properties };
     }
 
-    private static Column DialogColumn(string name, string? caption, bool visible = true, ColumnContentType contentType = ColumnContentType.Text, int minWidth = 8, int maxWidth = 100) =>
+    internal static Column DialogColumn(string name, string? caption, bool visible = true, ColumnContentType contentType = ColumnContentType.Text, int minWidth = 8, int maxWidth = 100) =>
         new() { Name = name, Caption = caption, Visible = visible, MinWidth = minWidth, MaxWidth = maxWidth, ContentType = contentType };
 
     // ---- The restore options --------------------------------------------------------------------
@@ -470,7 +470,7 @@ internal abstract partial class ContentSyncStatusTabBase
         return char.ToUpperInvariant(summary[0]) + summary[1..];
     }
 
-    private static ContentItemStatus Status(string icon, string label, string iconColor, string labelColor, string? tooltip) =>
+    internal static ContentItemStatus Status(string icon, string label, string iconColor, string labelColor, string? tooltip) =>
         new()
         {
             IconName = icon,
@@ -539,7 +539,7 @@ internal abstract partial class ContentSyncStatusTabBase
         return status;
     }
 
-    private static IEnumerable<Row> Page(IReadOnlyList<Row> rows, int currentPage, int pageSize) =>
+    internal static IEnumerable<Row> Page(IReadOnlyList<Row> rows, int currentPage, int pageSize) =>
         pageSize <= 0 ? rows : rows.Skip((Math.Max(currentPage, 1) - 1) * pageSize).Take(pageSize);
 
     // ---- The restore form, as Xperience's own dialog sends it -------------------------------------
@@ -590,10 +590,10 @@ internal abstract partial class ContentSyncStatusTabBase
         return error is null;
     }
 
-    private static string? ReadString(IDictionary<string, JsonElement>? data, string name) =>
+    internal static string? ReadString(IDictionary<string, JsonElement>? data, string name) =>
         data is not null && data.TryGetValue(name, out var value) && value.ValueKind is JsonValueKind.String ? value.GetString() : null;
 
-    private static IReadOnlyList<string> ToStrings(IEnumerable<JsonElement>? values) =>
+    internal static IReadOnlyList<string> ToStrings(IEnumerable<JsonElement>? values) =>
         [.. (values ?? []).Select(value => value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText())];
 
     private static int? ToInt(JsonElement value)

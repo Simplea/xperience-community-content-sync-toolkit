@@ -39,6 +39,7 @@ public static class ContentSyncToolkitServiceCollectionExtensions
         services.TryAddSingleton<ILocalContentInventoryService, LocalContentInventoryService>();
         services.TryAddSingleton<ILocalRequiredObjectsService, LocalRequiredObjectsService>();
         services.TryAddSingleton<ILocalContentLinksService, LocalContentLinksService>();
+        services.TryAddSingleton<ILocalFormInventoryService, LocalFormInventoryService>();
         // The target's item ID endpoints use the same lookup as the admin page's own links.
         services.TryAddTransient<IContentSyncItemIdResolver, ContentSyncItemIdResolver>();
         services.TryAddTransient<IContentItemIdLookup, ContentItemIdLookup>();
@@ -48,6 +49,7 @@ public static class ContentSyncToolkitServiceCollectionExtensions
         services.TryAddSingleton<IContentSyncRefusedRequestLog, ContentSyncRefusedRequestLog>();
         services.TryAddSingleton<IContentInventoryCache, ContentInventoryCache>();
         services.TryAddScoped<IContentSyncStatusService, ContentSyncStatusService>();
+        services.TryAddScoped<IFormSyncStatusService, FormSyncStatusService>();
 
         // The sync status pages are part of Kentico's Content synchronization application, which opens on
         // them on every instance, so their services can't depend on the instance's role.

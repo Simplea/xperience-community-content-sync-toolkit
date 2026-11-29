@@ -600,7 +600,7 @@ internal abstract partial class ContentSyncStatusTabBase(
     internal static string TargetLink(Uri targetAdminUrl, string adminPath) =>
         new Uri(targetAdminUrl, adminPath.TrimStart('/')).ToString();
 
-    private static ColumnConfiguration SortableColumn(
+    internal static ColumnConfiguration SortableColumn(
         string name, string caption, int minWidth, int maxWidth, bool searchable = false, string? tooltip = null, SortTypeEnum? defaultDirection = null) =>
         new()
         {
@@ -797,14 +797,14 @@ internal abstract partial class ContentSyncStatusTabBase(
     // time zone, as everywhere else in the administration.
     private const string LocalDateTimeComponentName = "@kentico/xperience-admin-base/LocalDateTime";
 
-    private static NamedComponentCell LocalDateTimeCell(DateTime? value) =>
+    internal static NamedComponentCell LocalDateTimeCell(DateTime? value) =>
         new()
         {
             Name = LocalDateTimeComponentName,
             ComponentProps = new LocalDateTimeCellProps { Value = value },
         };
 
-    private static NamedComponentCell TagCell(string label, Color color, string? tooltip = null) =>
+    internal static NamedComponentCell TagCell(string label, Color color, string? tooltip = null) =>
         new()
         {
             Name = NamedComponentCellComponentNames.TAG_COMPONENT,

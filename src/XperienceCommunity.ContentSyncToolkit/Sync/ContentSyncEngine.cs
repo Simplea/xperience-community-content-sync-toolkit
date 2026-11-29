@@ -31,6 +31,12 @@ internal sealed record ContentSyncEngineRequest(
     /// <c>30.9.0</c>). See docs/specs/include-forms.md.
     /// </summary>
     public bool IncludeLinkedForms { get; init; }
+
+    /// <summary>
+    /// The versions are forms (<c>BizFormInfo</c>) and their IDs <c>FormID</c>s, as Xperience's Forms
+    /// application sends them (from <c>30.9.0</c>). See docs/specs/forms-tab.md.
+    /// </summary>
+    public bool Forms { get; init; }
 }
 
 /// <summary>Where a sync is, in the toolkit's terms; Kentico's status names differ by version.</summary>
@@ -86,7 +92,10 @@ internal sealed class ContentSyncEngine(ISynchronizationService synchronizationS
 
     private const string IncludeLinkedFormsParameter = "includeLinkedForms";
 
-    public bool SupportsLinkedForms { get; } = SupportsParameter(createMethod.GetParameters(), IncludeLinkedFormsParameter);
+    public bool SupportsLinkedForms => CanSyncForms;
+
+    /// <summary>Whether this Xperience version's Content Sync takes forms (<c>30.9.0</c> and later).</summary>
+    internal static bool CanSyncForms { get; } = SupportsParameter(createMethod.GetParameters(), IncludeLinkedFormsParameter);
 
     internal static bool SupportsParameter(IReadOnlyList<ParameterInfo> parameters, string name) =>
         parameters.Any(parameter => parameter.Name == name);
@@ -122,6 +131,12 @@ internal sealed class ContentSyncEngine(ISynchronizationService synchronizationS
         if (request.IncludeLinkedForms && !SupportsParameter(parameters, IncludeLinkedFormsParameter))
         {
             throw new NotSupportedException("This Xperience version can't sync forms with pages.");
+        }
+
+        // 30.8.0's Create takes content item data IDs only: form IDs there would sync the wrong items.
+        if (request.Forms && !SupportsParameter(parameters, IncludeLinkedFormsParameter))
+        {
+            throw new NotSupportedException("This Xperience version can't sync forms.");
         }
 
         return [.. parameters.Select<ParameterInfo, object?>(parameter => parameter.Name switch
