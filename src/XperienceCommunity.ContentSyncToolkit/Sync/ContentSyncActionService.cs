@@ -379,7 +379,7 @@ internal sealed class ContentSyncActionService(
 
         var syncGuids = started.Select(sync => sync.SyncGuid).ToList();
         var failures = waitForFailures
-            ? await WaitForFailuresAsync(syncGuids, request.ScheduledRestore is not null, cancellationToken)
+            ? await WaitForFailuresAsync(engine, timeProvider, syncGuids, request.ScheduledRestore is not null, cancellationToken)
             : [];
         if (failures.Count > 0)
         {
@@ -391,7 +391,8 @@ internal sealed class ContentSyncActionService(
 
     // Waits briefly for an early failure (validation, an incompatible content type) on any of the syncs.
     // A scheduled sync waits for its time, so there's nothing to wait for.
-    private async Task<IReadOnlyList<string>> WaitForFailuresAsync(IReadOnlyList<Guid> syncGuids, bool scheduled, CancellationToken cancellationToken)
+    internal static async Task<IReadOnlyList<string>> WaitForFailuresAsync(
+        IContentSyncEngine engine, TimeProvider timeProvider, IReadOnlyList<Guid> syncGuids, bool scheduled, CancellationToken cancellationToken)
     {
         var failures = new List<string>();
         if (scheduled)

@@ -136,15 +136,20 @@ Syncing from these pages needs the same permission as Xperience's own Sync:
 - **Pages:** the **Synchronize** page permission (with **Read**) on the page, or
   **Manage permissions** on the channel.
 
+- **Forms:** the Forms tab lists the forms an editor can see in Xperience's
+  Forms application (**View**), and syncs those with **Synchronize** for Forms.
+  From Xperience 31.11.0, both are per workspace.
+
 View on Content synchronization alone lets an editor see the status but not
 sync; rows they can't sync have their Sync button disabled, with the reason.
 
 ## Use the sync status pages
 
 Open **Configuration → Content synchronization**. On a source instance it opens
-on the sync status, with two pages in its navigation: **Pages** (one website
-channel at a time) and **Content hub** (one workspace at a time). Xperience's own
-**List of content synchronizations** stays below them.
+on the sync status, with three pages in its navigation: **Pages** (one website
+channel at a time), **Content hub** (one workspace at a time) and **Forms** (one
+workspace at a time, from Xperience 30.9.0; see [The Forms tab](#the-forms-tab)). Xperience's own **List of
+content synchronizations** stays below them.
 
 The line at the top says which instances are compared, by host name, for
 example **staging.example.com → production.example.com**. Set `InstanceLabel`
@@ -293,6 +298,48 @@ confirmation instead: **Sync selected** offers **Immediately** or **At a
 scheduled time**, and a row's own Sync restores immediately.
 
 To keep the pages read-only, set `ContentSyncToolkit:SyncActions` to `false`.
+
+## The Forms tab
+
+From Xperience 30.9.0, when Content Sync can sync forms, **Forms** lists the
+forms of this instance and the target. Earlier versions don't show it.
+
+From Xperience 31.11.0, forms belong to workspaces, and the tab shows one
+workspace at a time, chosen with Kentico's **Workspace** dropdown in the top bar,
+as in Kentico's Forms application. It lists the workspaces where you can see
+forms, and remembers your last choice like the other tabs. A form only on the
+target is listed in the workspace of the same name here. Forms have no language
+versions, so there's no language dropdown. Before 31.11.0, the tab lists every
+form, without a dropdown.
+
+| Column | Shows |
+| --- | --- |
+| Form name | Opens the form in Xperience's Forms application; a form only on the target opens there, in a new tab (↗) |
+| Status | **New**, **Changed**, **Only on target** or **In sync** |
+| Last modified | When the form was last changed here; for a form only on the target, there |
+
+A form is **Changed** when anything Content Sync transfers differs: its name,
+fields, Form Builder layout, submit button text, activity logging, access,
+report fields, or (from 31.11.0) its workspace. A sync moves the form to the
+same workspace on the target, so a form you moved here shows as Changed in its
+new workspace until you sync it. Submissions, autoresponders, automation
+processes and notifications don't count, because Content Sync doesn't transfer
+them.
+
+**Fields a sync removes.** If a field was deleted here since the last sync,
+syncing the form deletes it on the target, with the data submitted in it, as
+Kentico warns. Hover a Changed status to see which fields; Xperience's Sync
+dialog marks the form with a warning icon and names them too. You can still
+sync it.
+
+Sync works as on the other tabs: a row's **Sync**, or ticked rows and **Sync**,
+open Xperience's own Sync dialog in its Forms mode (from 30.11.0; earlier
+versions show a confirmation). There's no Detailed selection for forms, in
+Xperience either. Content Sync can't delete a form, so a form only on the target
+has to be deleted there.
+
+Both instances need this version of the toolkit: an older target can't list its
+forms, and the tab says so. The other tabs work as before.
 
 ## Statuses
 

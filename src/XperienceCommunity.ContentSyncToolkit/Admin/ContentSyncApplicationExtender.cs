@@ -19,6 +19,7 @@ internal sealed class ContentSyncApplicationExtender(IServiceProvider servicePro
 {
     public const string PagesSlug = "pages";
     public const string ContentHubSlug = "content-hub";
+    public const string FormsSlug = "forms";
 
     public override async Task<TemplateClientProperties> ConfigureTemplateProperties(TemplateClientProperties properties)
     {
@@ -27,6 +28,11 @@ internal sealed class ContentSyncApplicationExtender(IServiceProvider servicePro
         if (serviceProvider.GetService<IContentSyncToolkitSettings>()?.Source.TargetUrl is null)
         {
             HideStatusPages(properties);
+        }
+        else if (!Sync.ContentSyncEngine.CanSyncForms)
+        {
+            // Content Sync takes forms from 30.9.0.
+            HideFormsPage(properties);
         }
 
         return properties;
@@ -40,12 +46,18 @@ internal sealed class ContentSyncApplicationExtender(IServiceProvider servicePro
         }
     }
 
-    // Paths are relative to the application, with or without slashes around them.
-    internal static bool IsStatusPage(string? path)
+    internal static void HideFormsPage(TemplateClientProperties properties)
     {
-        string slug = path?.Trim('/') ?? string.Empty;
-
-        return slug.Equals(PagesSlug, StringComparison.OrdinalIgnoreCase)
-            || slug.Equals(ContentHubSlug, StringComparison.OrdinalIgnoreCase);
+        if (properties.Navigation is { } navigation)
+        {
+            navigation.Items = [.. navigation.Items.Where(item => !IsSlug(item.Path, FormsSlug))];
+        }
     }
+
+    // Paths are relative to the application, with or without slashes around them.
+    internal static bool IsStatusPage(string? path) =>
+        IsSlug(path, PagesSlug) || IsSlug(path, ContentHubSlug) || IsSlug(path, FormsSlug);
+
+    private static bool IsSlug(string? path, string slug) =>
+        (path?.Trim('/') ?? string.Empty).Equals(slug, StringComparison.OrdinalIgnoreCase);
 }

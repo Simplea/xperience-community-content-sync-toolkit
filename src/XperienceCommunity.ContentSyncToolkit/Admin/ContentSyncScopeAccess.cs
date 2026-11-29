@@ -70,6 +70,26 @@ internal interface IContentSyncScopeAccess
     /// needed in every workspace that has forms. See docs/specs/include-forms.md.
     /// </summary>
     public Task<bool> CanSynchronizeFormsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Which forms the user may see and sync, as in Xperience's Forms application: its View and Synchronize
+    /// permissions, per workspace from <c>31.11.0</c>. Administrators may do both everywhere.
+    /// </summary>
+    public Task<ContentSyncFormAccess> GetFormAccessAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Which forms a user may see and sync, by workspace ID (0 before <c>31.11.0</c>, where forms have no workspace).</summary>
+/// <param name="ViewableWorkspaces">Where the user may see forms; <see langword="null"/> for everywhere.</param>
+/// <param name="SynchronizableWorkspaces">Where the user may sync forms; <see langword="null"/> for everywhere.</param>
+internal sealed record ContentSyncFormAccess(IReadOnlySet<int>? ViewableWorkspaces, IReadOnlySet<int>? SynchronizableWorkspaces)
+{
+    public static readonly ContentSyncFormAccess All = new(null, null);
+
+    public static readonly ContentSyncFormAccess None = new(new HashSet<int>(), new HashSet<int>());
+
+    public bool CanView(int workspaceId) => ViewableWorkspaces?.Contains(workspaceId) ?? true;
+
+    public bool CanSynchronize(int workspaceId) => SynchronizableWorkspaces?.Contains(workspaceId) ?? true;
 }
 
 internal sealed class ContentSyncScopeAccess(
@@ -296,8 +316,52 @@ internal sealed class ContentSyncScopeAccess(
     }
 
     // Forms belong to workspaces from 31.11.0; the toolkit is built against an earlier version.
-    private const string FormWorkspaceIdColumn = "FormWorkspaceID";
-    private static readonly bool formsHaveWorkspaces = typeof(BizFormInfo).GetProperty(FormWorkspaceIdColumn) is not null;
+    private const string FormWorkspaceIdColumn = Inventory.LocalFormInventoryService.FormWorkspaceIdColumn;
+    private static readonly bool formsHaveWorkspaces = Inventory.LocalFormInventoryService.FormsHaveWorkspaces;
+
+    // As Xperience's Forms application: View to see a form, Synchronize to sync it, for the application
+    // before 31.11.0 and per workspace from it.
+    public async Task<ContentSyncFormAccess> GetFormAccessAsync(CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return ContentSyncFormAccess.None;
+        }
+
+        if (user.IsAdministrator())
+        {
+            return ContentSyncFormAccess.All;
+        }
+
+        if (!formsHaveWorkspaces)
+        {
+            var roleIds = await GetRoleIdsAsync(user, cancellationToken);
+            bool view = await HasApplicationPermissionAsync(FormsApplication.IDENTIFIER, SystemPermissions.VIEW, roleIds, cancellationToken);
+            bool sync = view && await HasApplicationPermissionAsync(FormsApplication.IDENTIFIER, SynchronizePermission, roleIds, cancellationToken);
+            return new ContentSyncFormAccess(view ? null : new HashSet<int>(), sync ? null : new HashSet<int>());
+        }
+
+        var viewable = new HashSet<int>();
+        var synchronizable = new HashSet<int>();
+        var workspaceIds = (await new ObjectQuery(CMS.Workspaces.WorkspaceInfo.OBJECT_TYPE)
+                .Column(nameof(CMS.Workspaces.WorkspaceInfo.WorkspaceID))
+                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(workspace => Convert.ToInt32(workspace.GetValue(nameof(CMS.Workspaces.WorkspaceInfo.WorkspaceID))));
+        foreach (int workspaceId in workspaceIds)
+        {
+            if ((await workspacePermissionEvaluator.Evaluate(SystemPermissions.VIEW, typeof(FormsApplication), workspaceId)).Succeeded)
+            {
+                viewable.Add(workspaceId);
+                if ((await workspacePermissionEvaluator.Evaluate(SynchronizePermission, typeof(FormsApplication), workspaceId)).Succeeded)
+                {
+                    synchronizable.Add(workspaceId);
+                }
+            }
+        }
+
+        return new ContentSyncFormAccess(viewable, synchronizable);
+    }
 
     public async Task<bool> CanSynchronizeFormsAsync(CancellationToken cancellationToken)
     {

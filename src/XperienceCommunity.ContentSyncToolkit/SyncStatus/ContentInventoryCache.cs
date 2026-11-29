@@ -9,6 +9,7 @@ internal sealed class ContentInventoryCache(TimeProvider timeProvider) : IConten
 {
     // Inventory keys are "{kind}|{scope}|{language}", so this one can't collide with them.
     private const string RequiredObjectsKey = "required-objects";
+    private const string FormsKey = "forms";
 
     private readonly ConcurrentDictionary<string, CacheEntry> entries = new();
 
@@ -19,6 +20,10 @@ internal sealed class ContentInventoryCache(TimeProvider timeProvider) : IConten
     public bool TryGetRequiredObjects(out IReadOnlyList<RequiredObject> objects) => TryGetValue(RequiredObjectsKey, out objects);
 
     public void SetRequiredObjects(IReadOnlyList<RequiredObject> objects, TimeSpan ttl) => SetValue(RequiredObjectsKey, objects, ttl);
+
+    public bool TryGetForms(out IReadOnlyList<FormInventoryItem> forms) => TryGetValue(FormsKey, out forms);
+
+    public void SetForms(IReadOnlyList<FormInventoryItem> forms, TimeSpan ttl) => SetValue(FormsKey, forms, ttl);
 
     public void Clear() => entries.Clear();
 

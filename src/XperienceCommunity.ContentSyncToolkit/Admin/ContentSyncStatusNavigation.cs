@@ -61,6 +61,25 @@ using XperienceCommunity.ContentSyncToolkit.Admin;
     TemplateNames.CONTENT_LANGUAGE,
     0)]
 
+// Forms have no language versions, so the Forms tab has the workspace level only:
+//   /admin/content-sync/forms/{workspaceId}/all
+// Forms belong to workspaces from 31.11.0. Before, the level has a single scope, 0, and Kentico hides
+// its dropdown, as it does for one workspace. See docs/specs/forms-tab.md.
+[assembly: UIPage(
+    typeof(ContentSynchronizationApplication),
+    ContentSyncApplicationExtender.FormsSlug,
+    typeof(ContentSyncFormsEntry),
+    "Forms",
+    ContentSyncToolkitAdminModule.EntryTemplate,
+    30)]
+[assembly: UIPage(
+    typeof(ContentSyncFormsEntry),
+    PageParameterConstants.PARAMETERIZED_SLUG,
+    typeof(ContentSyncFormsWorkspaceLevel),
+    "Workspace",
+    TemplateNames.WORKSPACE,
+    0)]
+
 namespace XperienceCommunity.ContentSyncToolkit.Admin;
 
 /// <summary>Addresses of the status lists and what the browser module needs to move between them.</summary>
@@ -72,9 +91,12 @@ internal static class ContentSyncStatusNavigation
     /// <summary>
     /// A status list's address below the admin path, e.g. <c>/content-sync/pages/1/en/all</c>, from its
     /// menu entry's address (as <see cref="IPageLinkGenerator"/> gives it), scope ID and language code name.
+    /// Without a language (forms), the list follows the scope: <c>/content-sync/forms/1/all</c>.
     /// </summary>
     public static string ListPath(string entryPath, int scopeId, string languageName) =>
-        $"{entryPath.TrimEnd('/')}/{scopeId}/{Uri.EscapeDataString(languageName)}/{ListSlug}";
+        languageName.Length == 0
+            ? $"{entryPath.TrimEnd('/')}/{scopeId}/{ListSlug}"
+            : $"{entryPath.TrimEnd('/')}/{scopeId}/{Uri.EscapeDataString(languageName)}/{ListSlug}";
 
     /// <summary>
     /// Where the editor's last choice on a tab is kept in their browser: one entry per tab and user, so
@@ -136,6 +158,9 @@ internal abstract class ContentSyncStatusEntryBase(
     /// <summary>The language the scope opens in.</summary>
     protected abstract Task<string?> DefaultLanguageAsync(ContentSyncScope scope, IReadOnlyList<ContentSyncLanguage> languages, CancellationToken cancellationToken);
 
+    /// <summary>Whether the list has a language level; forms have none.</summary>
+    protected virtual bool HasLanguages => true;
+
     public override async Task<ContentSyncStatusEntryClientProperties> ConfigureTemplateProperties(ContentSyncStatusEntryClientProperties properties)
     {
         // Without a target there's nothing to compare: Kentico's own list, as the status lists do.
@@ -146,7 +171,7 @@ internal abstract class ContentSyncStatusEntryBase(
         }
 
         var scopes = await GetScopesAsync(CancellationToken.None);
-        var languages = await filterOptionsProvider.GetContentLanguagesAsync(CancellationToken.None);
+        var languages = HasLanguages ? await filterOptionsProvider.GetContentLanguagesAsync(CancellationToken.None) : [];
 
         properties.EntryPath = pageLinkGenerator.GetPath(GetType());
         properties.ScopeIds = [.. scopes.Select(scope => scope.Id)];
@@ -167,12 +192,17 @@ internal abstract class ContentSyncStatusEntryBase(
         }
 
         var scopes = await GetScopesAsync(cancellationToken);
-        var languages = await filterOptionsProvider.GetContentLanguagesAsync(cancellationToken);
+        var languages = HasLanguages ? await filterOptionsProvider.GetContentLanguagesAsync(cancellationToken) : [];
 
-        // Without scopes, the list explains that there's nothing to compare (scope 0 is never one).
+        // Without scopes, the list explains that there's nothing to compare (scope 0 is never one, except
+        // for forms before 31.11.0, which have no workspaces).
         var scope = await ContentSyncStatusViewBuilder.DefaultScopeAsync(scopes, HasContentAsync, cancellationToken);
-        string? language = (scope is null ? null : await DefaultLanguageAsync(scope, languages, cancellationToken))
-            ?? DefaultContentLanguage(languages);
+        string? language = string.Empty;
+        if (HasLanguages)
+        {
+            language = (scope is null ? null : await DefaultLanguageAsync(scope, languages, cancellationToken))
+                ?? DefaultContentLanguage(languages);
+        }
 
         return ResponseFrom(new ContentSyncStatusDefaultTarget(language is null
             ? string.Empty
@@ -247,6 +277,31 @@ internal sealed class ContentSyncContentHubEntry(
         Task.FromResult(DefaultContentLanguage(languages));
 }
 
+[UIEvaluatePermission(SystemPermissions.VIEW)]
+internal sealed class ContentSyncFormsEntry(
+    IContentSyncToolkitSettings settings,
+    IOptions<ContentSyncToolkitOptions> options,
+    IContentSyncFilterOptionsProvider filterOptionsProvider,
+    IAuthenticatedUserAccessor userAccessor,
+    IPageLinkGenerator pageLinkGenerator,
+    ContentSyncFormScopes formScopes)
+    : ContentSyncStatusEntryBase(settings, options, filterOptionsProvider, userAccessor, pageLinkGenerator)
+{
+    protected override string TabKey => ContentSyncApplicationExtender.FormsSlug;
+
+    protected override bool HasLanguages => false;
+
+    protected override Task<IReadOnlyList<ContentSyncScope>> GetScopesAsync(CancellationToken cancellationToken) =>
+        formScopes.GetAsync(cancellationToken);
+
+    protected override Task<bool> HasContentAsync(ContentSyncScope scope, CancellationToken cancellationToken) =>
+        formScopes.HasFormsAsync(scope, cancellationToken);
+
+    protected override Task<string?> DefaultLanguageAsync(
+        ContentSyncScope scope, IReadOnlyList<ContentSyncLanguage> languages, CancellationToken cancellationToken) =>
+        Task.FromResult<string?>(string.Empty);
+}
+
 /// <summary>Kentico's workspace dropdown in the top bar, listing the editor's channels or workspaces.</summary>
 internal abstract class ContentSyncScopeLevelBase : Page<ContentHubWorkspaceClientProperties>
 {
@@ -283,6 +338,15 @@ internal sealed class ContentSyncContentHubWorkspaceLevel(IContentSyncScopeProvi
 {
     protected override Task<IReadOnlyList<ContentSyncScope>> GetScopesAsync(CancellationToken cancellationToken) =>
         scopeProvider.GetWorkspacesAsync(cancellationToken);
+}
+
+[UIEvaluatePermission(SystemPermissions.VIEW)]
+[UINavigation(false)]
+[UIBreadcrumbs(false)]
+internal sealed class ContentSyncFormsWorkspaceLevel(ContentSyncFormScopes formScopes) : ContentSyncScopeLevelBase
+{
+    protected override Task<IReadOnlyList<ContentSyncScope>> GetScopesAsync(CancellationToken cancellationToken) =>
+        formScopes.GetAsync(cancellationToken);
 }
 
 /// <summary>Kentico's language dropdown in the top bar, with the instance's languages in Kentico's order.</summary>

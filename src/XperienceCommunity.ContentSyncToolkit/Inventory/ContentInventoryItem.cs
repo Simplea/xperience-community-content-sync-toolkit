@@ -6,7 +6,10 @@ namespace XperienceCommunity.ContentSyncToolkit.Inventory;
 public enum ContentInventoryItemKind
 {
     WebPage,
-    ContentHubItem
+    ContentHubItem,
+
+    /// <summary>A form, synced from the Forms tab. Not part of a content inventory.</summary>
+    Form,
 }
 
 /// <summary>

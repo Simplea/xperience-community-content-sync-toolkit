@@ -12,7 +12,7 @@ interface StatusEntryProps {
   readonly listSlug: string;
   /** The channels or workspaces the editor can open. */
   readonly scopeIds: readonly number[];
-  /** The languages that can be opened. */
+  /** The languages that can be opened; none for a tab without languages (Forms). */
   readonly languageNames: readonly string[];
   /** Where the editor's last choice on the tab is kept. */
   readonly storageKey: string;
@@ -81,10 +81,12 @@ export const StatusEntryTemplate = ({
       return;
     }
 
+    // A tab without languages (Forms) remembers no language.
     const choice = loadChoice(storageKey);
-    if (choice
-      && scopeIds.includes(choice.scopeId)
-      && languageNames.some((name) => name.toLowerCase() === choice.languageName.toLowerCase())) {
+    const languageUsable = (languageName: string) => languageNames.length === 0
+      ? languageName === ""
+      : languageNames.some((name) => name.toLowerCase() === languageName.toLowerCase());
+    if (choice && scopeIds.includes(choice.scopeId) && languageUsable(choice.languageName)) {
       goTo(listPath(address.entry, listSlug, choice));
     } else {
       getDefaultTarget();

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { isWithin, otherSpelling, saveChoice } from "./navigation";
+import { isWithin, keepSegmentsBelow, otherSpelling, saveChoice } from "./navigation";
 import { RouteChip, RouteProps } from "./RouteChip";
 
 interface StatusNavigationProps {
@@ -82,15 +82,18 @@ export const StatusNavigationComponent = ({
           return original.call(this, data, unused, url);
         }
 
+        // A workspace switch on the Forms tab lands one level short of the list (see keepSegmentsBelow).
+        const routerPath = keepSegmentsBelow(toRouterPath(target.pathname.replace(/\/$/, "")), toRouterPath(current), entryPath);
+
         if (fullReload) {
-          window.location.assign(target.href);
+          window.location.assign(routerBaseRef.current + routerPath + target.search);
           return undefined;
         }
 
         // The admin's own navigation first, so its history entry is in place, then the other spelling
         // over it, once the admin has handled the first.
         const result = original.call(this, data, unused, url);
-        const to = otherSpelling(toRouterPath(target.pathname.replace(/\/$/, "")), applicationSlug) + target.search;
+        const to = otherSpelling(routerPath, applicationSlug) + target.search;
         window.setTimeout(() => {
           navigating = true;
           try {

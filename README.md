@@ -29,6 +29,9 @@ instance with its Content Sync target, with what's still pending listed first:
 - Sync from the list: one row or a selection, through Xperience's own Content
   Sync dialog, with Xperience's Synchronize permission. Reordered pages take
   their level along, and each sync is followed and logged.
+- A **Forms** tab (from Xperience 30.9.0): New, Changed, Only on target or In
+  sync per form, with the fields a sync would remove, and Sync as on the other
+  tabs. Pages can take their forms along with **Include forms**.
 - Built for large sites: a tab of 20,000 pages opens in about a third of a
   second.
 

@@ -17,6 +17,7 @@ public static class ContentSyncToolkitAdminServiceCollectionExtensions
         // Scoped: which channels and workspaces are listed depends on the signed-in user.
         services.TryAddScoped<IContentSyncScopeAccess, ContentSyncScopeAccess>();
         services.TryAddScoped<IContentSyncScopeProvider, ContentSyncScopeProvider>();
+        services.TryAddScoped<ContentSyncFormScopes>();
         services.TryAddScoped<IContentSyncRecycleBinLookup, ContentSyncRecycleBinLookup>();
         services.TryAddScoped<IContentSyncWorkspaceMoveLookup, ContentSyncWorkspaceMoveLookup>();
         services.TryAddScoped<IContentSyncModifierLookup, ContentSyncModifierLookup>();
@@ -30,6 +31,7 @@ public static class ContentSyncToolkitAdminServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, Sync.ContentSyncProgressService>());
         services.TryAddScoped<Sync.IContentSyncEngine, Sync.ContentSyncEngine>();
         services.TryAddScoped<Sync.IContentSyncActionService, Sync.ContentSyncActionService>();
+        services.TryAddScoped<Sync.IFormSyncActionService, Sync.FormSyncActionService>();
         services.TryAddTransient<ContentSyncStatusWebPageTypeOptionsProvider>();
         services.TryAddTransient<ContentSyncStatusReusableTypeOptionsProvider>();
 
