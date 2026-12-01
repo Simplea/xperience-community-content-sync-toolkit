@@ -45,6 +45,9 @@ internal sealed class ContentSyncTracker(TimeProvider timeProvider)
     // one sync per language and size limit, but the dialog shows one progress.
     private readonly ConcurrentDictionary<Guid, IReadOnlyList<Guid>> groups = new();
 
+    // How many times each user's syncs started or ended, so the list knows when to reload.
+    private readonly ConcurrentDictionary<string, long> changes = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The GUID that follows these syncs together: the sync's own when there's one.</summary>
     public Guid AddGroup(IReadOnlyList<Guid> syncGuids)
     {
@@ -71,6 +74,7 @@ internal sealed class ContentSyncTracker(TimeProvider timeProvider)
         }
 
         syncs[sync.SyncGuid] = sync;
+        changes.AddOrUpdate(sync.UserName, 1, (_, count) => count + 1);
     }
 
     public IReadOnlyList<ContentSyncTrackedSync> Running => [.. syncs.Values.Where(sync => sync.IsRunning)];
@@ -82,8 +86,13 @@ internal sealed class ContentSyncTracker(TimeProvider timeProvider)
             syncs[syncGuid] = sync with
             {
                 Progress = progress,
-                FinishedAt = progress.IsFinished ? timeProvider.GetUtcNow() : null,
+                FinishedAt = progress.IsFinished ? sync.FinishedAt ?? timeProvider.GetUtcNow() : null,
             };
+
+            if (progress.IsFinished && sync.IsRunning)
+            {
+                changes.AddOrUpdate(sync.UserName, 1, (_, count) => count + 1);
+            }
         }
     }
 
@@ -105,6 +114,12 @@ internal sealed class ContentSyncTracker(TimeProvider timeProvider)
             && sync.Progress is { Failed: false }
             && string.Equals(sync.UserName, userName, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// How many times this user's syncs from the lists started or ended on this instance. The list reloads
+    /// when it changes; see docs/specs/sync-actions.md, While a sync runs.
+    /// </summary>
+    public long SyncChanges(string userName) => changes.GetValueOrDefault(userName);
 
     /// <summary>Whether this user has a sync from the lists still running, on either tab.</summary>
     public bool HasRunningSync(string userName) =>

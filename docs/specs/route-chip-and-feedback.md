@@ -99,9 +99,11 @@ the chip:
 
 - **When:** the chip's `GetRouteState` answer also says whether this user has a sync from the lists that
   completed in the last 24 hours (`ContentSyncTracker`). A failed sync doesn't count.
-- **Right when it finishes:** closing Kentico's Sync dialog doesn't change the list, so the answer also
-  says whether this user has a sync running, and while one does, the chip asks again every 5 seconds.
-  The line shows as soon as the sync completes, with the dialog still open or closed.
+- **Right when it finishes:** the answer also says whether this user has a sync running, and how many
+  times their syncs started or ended (both whatever `FeedbackLinks` is). The chip asks again when a dialog
+  closes, and every 3 seconds while the sync runs and no dialog is open, so the line shows once the editor
+  closes Kentico's Sync dialog, or as soon as the sync completes if it was closed earlier. When the count
+  changes, the chip also reloads the list (see docs/specs/sync-actions.md, While a sync runs).
 - **Once:** it's remembered in the browser's `localStorage`, per toolkit version and user
   (`cstk-feedback-<version>-<userId>`). The line stays until the editor clicks the link or ✕; after that,
   it doesn't show again until the next version. Clearing the browser's storage can show it once more,

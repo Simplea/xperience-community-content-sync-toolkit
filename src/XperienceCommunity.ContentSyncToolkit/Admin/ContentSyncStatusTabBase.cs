@@ -229,7 +229,8 @@ internal abstract partial class ContentSyncStatusTabBase(
         return ResponseFrom(new ContentSyncRouteState(
             state.ToString().ToLowerInvariant(),
             links && tracker.HasRecentCompletedSync(userName),
-            links && tracker.HasRunningSync(userName)));
+            tracker.HasRunningSync(userName),
+            tracker.SyncChanges(userName)));
     }
 
     // Without a target to compare with, this instance has nothing to show here, and the application

@@ -12,7 +12,8 @@ internal sealed record ContentSyncRouteSide(string Name, string Hover, bool IsLa
 /// <param name="Target">"unknown", "answered", "unreachable", "rejected" or "error".</param>
 /// <param name="SyncedRecently">This user has a sync from the lists that completed in the last 24 hours.</param>
 /// <param name="SyncRunning">This user has a sync running: the chip asks again until it finishes.</param>
-internal sealed record ContentSyncRouteState(string Target, bool SyncedRecently, bool SyncRunning);
+/// <param name="SyncChanges">How many times this user's syncs started or ended: the chip reloads the list when it changes.</param>
+internal sealed record ContentSyncRouteState(string Target, bool SyncedRecently, bool SyncRunning, long SyncChanges);
 
 /// <summary>
 /// What the route chip above the status lists shows, and the feedback links next to it. See

@@ -30,7 +30,11 @@ interface RouteState {
   readonly syncedRecently: boolean;
   /** This user has a sync running: asked again every few seconds until it finishes. */
   readonly syncRunning: boolean;
+  /** How many times this user's syncs started or ended: the list reloads when it changes. */
+  readonly syncChanges: number;
 }
+
+const isDialogOpen = () => document.querySelector("[role='dialog']") !== null;
 
 const colors = {
   ink: "#151515",
@@ -144,15 +148,46 @@ const Side = ({ side }: { side: RouteSide }) => {
  * The line above a status list: this instance → the target, with a dot for what the list's last request
  * to the target got, a Feedback link, and once per version a line after the editor's first completed
  * sync. The dot asks the page (GetRouteState), which answers from memory: nothing is sent to the target.
- * It asks again whenever the list changes, and every few seconds while the editor's sync runs. See docs/specs/route-chip-and-feedback.md.
+ * It asks again whenever the list changes or a dialog closes, and every few seconds while the editor's sync
+ * runs. When the editor's syncs started or ended since the list loaded, it reloads the list once no dialog
+ * is open. See
+ * docs/specs/route-chip-and-feedback.md and docs/specs/sync-actions.md.
  */
 export const RouteChip = ({ route }: { route: RouteProps }) => {
-  const [state, setState] = useState<RouteState>({ target: "unknown", syncedRecently: false, syncRunning: false });
+  const [state, setState] = useState<RouteState>({ target: "unknown", syncedRecently: false, syncRunning: false, syncChanges: 0 });
   const [dismissed, setDismissed] = useState(() => isDismissed(route.feedbackStorageKey));
   const root = useRef<HTMLDivElement>(null);
 
+  // The list's own Refresh: the server navigates to the list again, fetching the target's list again.
+  const { execute: refreshList } = usePageCommand("Refresh");
+  const refreshRef = useRef(refreshList);
+  refreshRef.current = refreshList;
+
+  // The list is reloaded when the editor's syncs started or ended since it loaded, once no dialog is
+  // open, so Kentico's Sync dialog keeps showing its progress until the editor closes it.
+  const seenChanges = useRef<number | null>(null);
+  const reloadPending = useRef(false);
+  const reloadIfDue = () => {
+    if (reloadPending.current && !isDialogOpen()) {
+      reloadPending.current = false;
+      refreshRef.current();
+    }
+  };
+
   const { execute: getRouteState } = usePageCommand<RouteState>("GetRouteState", {
-    after: (result) => result && setState(result),
+    after: (result) => {
+      if (!result) {
+        return;
+      }
+
+      setState(result);
+      if (seenChanges.current !== null && seenChanges.current !== result.syncChanges) {
+        reloadPending.current = true;
+      }
+
+      seenChanges.current = result.syncChanges;
+      reloadIfDue();
+    },
   });
   const getRef = useRef(getRouteState);
   getRef.current = getRouteState;
@@ -161,7 +196,15 @@ export const RouteChip = ({ route }: { route: RouteProps }) => {
     getRef.current();
 
     let timer: number | undefined;
+    let dialogWasOpen = isDialogOpen();
     const observer = new MutationObserver((mutations) => {
+      // A dialog closed: it may have started a sync, so ask once; the answer reloads the list if it's due.
+      const dialogOpen = isDialogOpen();
+      if (dialogWasOpen && !dialogOpen) {
+        getRef.current();
+      }
+
+      dialogWasOpen = dialogOpen;
       if (changesList(mutations, root.current)) {
         window.clearTimeout(timer);
         timer = window.setTimeout(() => getRef.current(), 300);
@@ -175,14 +218,14 @@ export const RouteChip = ({ route }: { route: RouteProps }) => {
     };
   }, []);
 
-  // While this user's sync runs, ask again until it finishes, so the line shows when it does, with
-  // Kentico's Sync dialog still open or closed.
+  // While this user's sync runs and no dialog is open, ask again every few seconds, so the list reloads
+  // and the line shows as soon as it ends.
   useEffect(() => {
     if (!state.syncRunning) {
       return undefined;
     }
 
-    const poll = window.setTimeout(() => getRef.current(), 5000);
+    const poll = window.setTimeout(() => (isDialogOpen() ? undefined : getRef.current()), 3000);
     return () => window.clearTimeout(poll);
   }, [state]);
 

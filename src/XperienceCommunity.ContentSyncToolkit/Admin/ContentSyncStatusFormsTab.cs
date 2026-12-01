@@ -160,7 +160,8 @@ internal sealed class ContentSyncStatusFormsTab(
         return ResponseFrom(new ContentSyncRouteState(
             state.ToString().ToLowerInvariant(),
             links && tracker.HasRecentCompletedSync(userName),
-            links && tracker.HasRunningSync(userName)));
+            tracker.HasRunningSync(userName),
+            tracker.SyncChanges(userName)));
     }
 
     // Without a target, or where Content Sync can't sync forms, Kentico's own list, as the other tabs do.

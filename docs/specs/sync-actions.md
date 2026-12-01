@@ -224,8 +224,26 @@ up after 2 hours), then:
 - After a failed sync, a callout at the top of the tab names the failure, how many rows it had and who
   started it, until those rows are synced again or 24 hours pass.
 - A row in a running sync can't be synced again until it ends ("A sync of it is in progress.").
-- The list doesn't update by itself; reloading or **Refresh** shows the latest state. (A live update
-  would need a custom client component; see Out of scope.)
+- The list reloads itself when the editor's sync starts and when it ends, once no dialog is open.
+  Kentico has no event for a sync's end: the source only learns it by asking Kentico for the progress, as
+  Kentico's own dialog does, so the toolkit's background service is the one that knows. The tracker counts
+  each user's sync starts and ends (`SyncChanges`), and `GetRouteState` returns the count. The route chip
+  (see docs/specs/route-chip-and-feedback.md) asks when the list loads and when a dialog closes, and every
+  3 seconds while the editor's sync runs and no dialog is open. When the count differs from the last
+  answer, it runs the tab's **Refresh** command once no dialog is open. So Kentico's Sync dialog keeps
+  showing its progress until the editor closes it; then the rows show **Syncing**, or their new status if
+  the sync already ended. A reload keeps the filters and search, as **Refresh** does.
+  Checked in December 2026 on `31.11.0` (Content hub, Pages and Forms tabs: the dialog closed after the
+  end, and closed right after Sync) and `30.8.0` (the confirmation): the rows showed **Syncing** while the
+  sync ran and their new status after it, with one reload each time, no requests while a dialog was open
+  other than the dialog's own, and none once the sync had ended.
+- Rejected: reloading the rows from the dialog's own progress command, through the documented
+  `UseCommand("LoadData")` in its answer. Checked on `31.11.0`: the rows reloaded, but Kentico's dialog went
+  back to "Preparing synchronization..." and never showed the end, and each later progress answer reloaded
+  the rows again.
+- Not followed: syncs started elsewhere (Content hub, the page tree, another editor), and syncs this
+  instance forgot (a restart) or that another instance of the source started. Their rows update on the next
+  load once the target's cached list expires, or with **Refresh**.
 
 ### Audit
 
