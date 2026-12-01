@@ -289,7 +289,7 @@ the page again.
 Checked in November 2026, while the Forms tab and Include forms were built; see
 [forms-tab.md](specs/forms-tab.md) and [include-forms.md](specs/include-forms.md).
 Content Sync syncs forms from `30.9.0`, and Xperience's Sync dialog has its Forms
-mode from `30.11.0`.
+mode from `30.9.0` too (checked in December 2026; earlier notes said `30.11.0`).
 
 - `31.11.0`, a second pair of Dancing Goat sites from Kentico's `31.11.0`
   templates, where forms belong to workspaces: the Forms tab with each status,

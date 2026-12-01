@@ -235,7 +235,11 @@ up 2 hours after the target should have started on it: when the sync started, or
 - After a failed sync, a callout at the top of the tab names the failure, how many rows it had and who
   started it, until those rows are synced again or 24 hours pass.
 - A row in a running sync can't be synced again until it ends ("A sync of it is in progress.").
-- The list reloads itself when the editor's sync starts and when it ends, once no dialog is open.
+- The list reloads itself when the editor's sync starts and when it ends, once no dialog is open. "A
+  dialog" is an element with the dialog role or Kentico's side panel (CSS module class `side-panel___…`):
+  before `31.11.0` Kentico's Sync dialog is a side panel without the dialog role (seen on `30.9.0` and
+  `31.9.1`), and reloading the list under it closed it right after **Sync**, before it showed the
+  progress (found and fixed in December 2026; `31.11.0` has both).
   Kentico has no event for a sync's end: the source only learns it by asking Kentico for the progress, as
   Kentico's own dialog does, so the toolkit's background service is the one that knows. The tracker counts
   each user's sync starts and ends (`SyncChanges`), and `GetRouteState` returns the count. The route chip

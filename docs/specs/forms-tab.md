@@ -25,7 +25,7 @@ read from the `30.8.0` to `31.10.3` packages, and from the build on `31.11.0`. N
 | --- | --- |
 | `30.8.0` | None. `ISynchronizationService.Create` takes content item IDs only, and the Sync dialog has no type setting. |
 | `30.9.0` | Added ([changelog](https://docs.kentico.com/changelog), August 25, 2025): forms on their own, or with pages (**Include forms**). `Create` takes a `retrieveFunc` and `includeLinkedForms`. |
-| `30.11.0`, `31.9.1` | The Sync dialog has a type setting: `ContentSynchronizationTypeEnum` = `WebPages`, `ContentItems`, `Forms`. Not checked on `30.9.0` and `30.10.x` (their admin packages weren't on the machine). |
+| `30.9.0`, `30.11.0`, `31.9.1` | The Sync dialog has a type setting: `ContentSynchronizationTypeEnum` = `WebPages`, `ContentItems`, `Forms`. Checked on `30.9.0` in December 2026; `30.10.x` not checked. |
 | `31.11.0` (November 26, 2026) | Forms belong to **workspaces**, like Content hub, with Forms permissions per workspace. Existing forms move to the `KenticoDefault` workspace. A form's workspace must exist on the target before it's synced. Also fixes a sync failure for a form without fields. |
 
 Kentico syncs a form **without** its submissions, autoresponder, automation processes, submission
@@ -108,7 +108,7 @@ A third tab after **Pages** and **Content hub**, listing the forms of the source
 
 ### 2. Syncing forms from the tab
 
-- Kentico's own Sync dialog, in its **Forms** mode (from `30.11.0`), from a row's **Sync** and from ticked
+- Kentico's own Sync dialog, in its **Forms** mode (from `30.9.0`), from a row's **Sync** and from ticked
   rows. It restores now or later, as Kentico's, and adds its own note about what a form syncs without.
   Without the Forms mode, the toolkit's own confirmation, as on the other tabs on `30.8.0`.
 - The engine calls `Create` with the forms (`BizFormInfo`) and their IDs, as Kentico's Forms application
@@ -136,8 +136,7 @@ target's Content Sync Toolkit needs updating to compare forms, and the other tab
 ### 5. Versions
 
 - Hidden on `30.8.0`: no Forms tab and no **Include forms**, because Kentico can't sync forms there.
-- Shown from `30.9.0`, where `Create` takes forms. Kentico's dialog in Forms mode from `30.11.0`; on
-  `30.9.0` and `30.10.x` (not checked) the toolkit's confirmation.
+- Shown from `30.9.0`, where `Create` takes forms, with Kentico's dialog in Forms mode.
 - Workspaces from `31.11.0`, read by name at run time (the toolkit builds against `30.8.0`), with the
   workspace dropdown; before, scope `0` without one.
 
@@ -193,7 +192,13 @@ November 2026, driven with the Playwright CLI:
   renamed form synced from its row arrived on the target.
 - `30.8.0`, with the library packed as `1.0.0-forms9`: no Forms entry in the menu, and its address goes to
   Kentico's list of content synchronizations.
-- Not checked: `30.9.0` to `30.10.x`, where the tab would use the toolkit's own confirmation.
+- `30.9.0` (December 2026), a new rig from Kentico's `30.9.0` template with the library packed from
+  `main`: the tab at `/content-sync/forms/0/all` without a dropdown; a form renamed on the target and a
+  field added there showed **Changed**, the second with the removed-field tooltip ("Company"); a row's
+  **Sync** opened Kentico's dialog in Forms mode, with the warning icon; both forms synced and showed
+  **In sync**. Kentico's dialog there is a side panel without the dialog role, which the list's reload
+  now accounts for (see sync-actions.md, While a sync runs).
+- Not checked: `30.10.x`.
 
 ## Decisions
 

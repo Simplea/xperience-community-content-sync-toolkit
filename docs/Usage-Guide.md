@@ -339,8 +339,7 @@ dialog marks the form with a warning icon and names them too. You can still
 sync it.
 
 Sync works as on the other tabs: a row's **Sync**, or ticked rows and **Sync**,
-open Xperience's own Sync dialog in its Forms mode (from 30.11.0; earlier
-versions show a confirmation). There's no Detailed selection for forms, in
+open Xperience's own Sync dialog in its Forms mode. There's no Detailed selection for forms, in
 Xperience either. Content Sync can't delete a form, so a form only on the target
 has to be deleted there.
 

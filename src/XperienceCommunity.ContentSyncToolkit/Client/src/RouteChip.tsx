@@ -36,7 +36,10 @@ interface RouteState {
   readonly syncDueInSeconds: number | null;
 }
 
-const isDialogOpen = () => document.querySelector("[role='dialog']") !== null;
+// A dialog, or Kentico's side panel: its Sync dialog is one, and before 31.11.0 the panel has no dialog
+// role (seen on 30.9.0 and 31.9.1), so reloading the list under it would close it. Kentico's components
+// keep their CSS module names, so "side-panel" is matched by prefix.
+const isDialogOpen = () => document.querySelector("[role='dialog'], [class*='side-panel___']") !== null;
 
 const colors = {
   ink: "#151515",
