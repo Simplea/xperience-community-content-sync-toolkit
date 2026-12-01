@@ -17,10 +17,16 @@ public sealed class ContentSyncConfirmationModel
         Options = Now + ";Immediately\r\n" + Later + ";At a scheduled time")]
     public string When { get; set; } = Now;
 
-    [DateTimeInputComponent(Label = "Restore at", Order = 2)]
-    [VisibleIfEqualTo(nameof(When), Later)]
+    // Always shown: Xperience doesn't apply visibility conditions in a confirmation (seen on 30.8.0), so
+    // a field shown only for the scheduled option never appeared, and the sync went immediately.
+    [DateTimeInputComponent(Label = "Scheduled time", ExplanationText = "For At a scheduled time.", Order = 2)]
     public DateTime? RestoreAt { get; set; }
 
     /// <summary>When to restore; <see langword="null"/> for immediately.</summary>
     internal DateTime? ScheduledRestore => When == Later ? RestoreAt : null;
+
+    /// <summary>At a scheduled time was chosen without a time: nothing is sent.</summary>
+    internal bool IsMissingTime => When == Later && RestoreAt is null;
+
+    internal const string MissingTimeMessage = "Choose the scheduled time, or Immediately.";
 }

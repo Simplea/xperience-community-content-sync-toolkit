@@ -154,6 +154,51 @@ public class RouteChipTests
         new(Guid.NewGuid(), ContentInventoryItemKind.WebPage, [(Guid.NewGuid(), "en")], userName, DateTimeOffset.UnixEpoch, null);
 
     [Test]
+    public void ScheduledSync_IsntRunningUntilItsTime_AndSaysWhenItsDue()
+    {
+        var time = new ManualTimeProvider();
+        var tracker = new ContentSyncTracker(time);
+        var now = time.GetUtcNow();
+        tracker.Add(Sync("editor") with { StartedAt = now, ScheduledRestore = now.AddMinutes(90).UtcDateTime });
+
+        Assert.That(tracker.HasRunningSync("editor"), Is.False, "waiting for its time");
+        Assert.That(tracker.SecondsUntilScheduledSync("editor"), Is.EqualTo(90 * 60));
+        Assert.That(tracker.SecondsUntilScheduledSync("someone-else"), Is.Null);
+
+        time.Now += TimeSpan.FromMinutes(91);
+        Assert.That(tracker.HasRunningSync("editor"), Is.True, "its time has come");
+        Assert.That(tracker.SecondsUntilScheduledSync("editor"), Is.Null);
+    }
+
+    [Test]
+    public void GiveUp_CountsFromTheScheduledTime()
+    {
+        var started = DateTimeOffset.UnixEpoch;
+        var immediate = Sync("editor") with { StartedAt = started };
+        var scheduled = immediate with { ScheduledRestore = started.AddHours(3).UtcDateTime };
+
+        Assert.That(ContentSyncProgressService.HasGivenUp(immediate, started.AddHours(2).AddMinutes(1)), Is.True);
+        Assert.That(ContentSyncProgressService.HasGivenUp(scheduled, started.AddHours(3).AddMinutes(1)), Is.False, "just due");
+        Assert.That(ContentSyncProgressService.HasGivenUp(scheduled, started.AddHours(5).AddMinutes(1)), Is.True);
+    }
+
+    [Test]
+    public void ScheduledSync_CompletedStaysRunningUntilTheTargetCanHaveAppliedIt()
+    {
+        var started = DateTimeOffset.UnixEpoch;
+        var due = started.AddMinutes(5);
+        var scheduled = Sync("editor") with { StartedAt = started, ScheduledRestore = due.UtcDateTime };
+        var immediate = Sync("editor") with { StartedAt = started };
+        var completed = new ContentSyncProgress(ContentSyncProgressState.Completed, "Restoration scheduled", null, []);
+        var failed = new ContentSyncProgress(ContentSyncProgressState.Failed, null, null, []);
+
+        Assert.That(ContentSyncProgressService.AwaitsRestore(scheduled, completed, due.AddSeconds(5)), Is.True);
+        Assert.That(ContentSyncProgressService.AwaitsRestore(scheduled, completed, due.AddSeconds(61)), Is.False);
+        Assert.That(ContentSyncProgressService.AwaitsRestore(scheduled, failed, due.AddSeconds(5)), Is.False, "a failure is final");
+        Assert.That(ContentSyncProgressService.AwaitsRestore(immediate, completed, started.AddSeconds(5)), Is.False, "Kentico waits for the restore");
+    }
+
+    [Test]
     public void SyncChanges_CountsThisUsersStartsAndEnds()
     {
         var tracker = new ContentSyncTracker(new ManualTimeProvider());

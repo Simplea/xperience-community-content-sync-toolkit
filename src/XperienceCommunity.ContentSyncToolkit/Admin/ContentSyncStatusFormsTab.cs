@@ -161,7 +161,8 @@ internal sealed class ContentSyncStatusFormsTab(
             state.ToString().ToLowerInvariant(),
             links && tracker.HasRecentCompletedSync(userName),
             tracker.HasRunningSync(userName),
-            tracker.SyncChanges(userName)));
+            tracker.SyncChanges(userName),
+            tracker.SecondsUntilScheduledSync(userName)));
     }
 
     // Without a target, or where Content Sync can't sync forms, Kentico's own list, as the other tabs do.
@@ -237,8 +238,13 @@ internal sealed class ContentSyncStatusFormsTab(
     public async Task<ICommandResponse<MassActionResult>> SyncSelected(
         IEnumerable<string> identifiers, ContentSyncConfirmationModel? model, CancellationToken cancellationToken)
     {
-        var result = await RunSyncAsync([.. identifiers], model?.ScheduledRestore, cancellationToken);
         var response = ResponseFrom(new MassActionResult(false, false));
+        if (model is { IsMissingTime: true })
+        {
+            return response.AddErrorMessage(ContentSyncConfirmationModel.MissingTimeMessage);
+        }
+
+        var result = await RunSyncAsync([.. identifiers], model?.ScheduledRestore, cancellationToken);
         return result.Succeeded ? response.AddSuccessMessage(result.Message) : response.AddErrorMessage(result.Message);
     }
 

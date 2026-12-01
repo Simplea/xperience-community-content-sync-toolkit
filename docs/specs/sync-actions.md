@@ -188,7 +188,11 @@ available (see Versions):
   pages."
 - **When to restore,** for **Sync selected**: **Immediately** (default) or **At a
   scheduled time** (`scheduledRestore`), as in Kentico's dialog, through a confirmation form
-  (`[CommandConfirmationModel]`).
+  (`[CommandConfirmationModel]`). The **Scheduled time** field is always shown ("For At a scheduled
+  time."): Xperience doesn't apply visibility conditions in a confirmation, so a field shown only for the
+  scheduled option never appeared on `30.8.0`, and the sync went immediately (found December 2026). **At a
+  scheduled time** without a time sends nothing: "Choose the scheduled time, or Immediately." A time left
+  in the field is ignored with **Immediately**.
 - **A row's Sync restores immediately.** A row's own button can only carry a text confirmation: the form
   fields Xperience builds from a confirmation model are generated internally, so a row can't offer the
   scheduled time. To schedule one row, tick it and use **Sync selected**.
@@ -211,7 +215,14 @@ validation failures such as an incompatible content type. Then it answers:
 The toolkit keeps a list of the syncs it started (`ContentSyncTracker`, in memory, per instance), each
 with its sync GUID, user, language and rows. A background service (`ContentSyncProgressService`) polls
 `GetProgress` every 3 seconds for each until it ends (`Completed`, `Failed` or `PollingTimeout`; it gives
-up after 2 hours), then:
+up 2 hours after the target should have started on it: when the sync started, or its scheduled time), then:
+
+- **A scheduled sync isn't finished when Kentico says Completed.** Its progress reads Completed ("Restoration
+  scheduled") as soon as the target has it, and the source is never told when the target applies it.
+  Checked on `31.11.0`: the source's record read Completed at 10:29:14 for a sync scheduled for 10:34:00,
+  which the target applied at 10:34:26. The toolkit doesn't ask about it before its time, and keeps it
+  running until 60 seconds after its time, two runs of the target's *Content sync restoration* task (every
+  30 seconds). If the target is later than that, its rows show their old status until **Refresh**.
 
 - writes the audit entry (below);
 - clears the cached target inventory, so the next load shows the new statuses without **Refresh**;
@@ -229,7 +240,9 @@ up after 2 hours), then:
   Kentico's own dialog does, so the toolkit's background service is the one that knows. The tracker counts
   each user's sync starts and ends (`SyncChanges`), and `GetRouteState` returns the count. The route chip
   (see docs/specs/route-chip-and-feedback.md) asks when the list loads and when a dialog closes, and every
-  3 seconds while the editor's sync runs and no dialog is open. When the count differs from the last
+  3 seconds while the editor's sync runs and no dialog is open. A scheduled sync isn't followed until its
+  time: `GetRouteState` says in how many seconds the next one is due (`SyncDueInSeconds`), and the chip
+  asks again then (at most an hour later, then again). When the count differs from the last
   answer, it runs the tab's **Refresh** command once no dialog is open. So Kentico's Sync dialog keeps
   showing its progress until the editor closes it; then the rows show **Syncing**, or their new status if
   the sync already ended. A reload keeps the filters and search, as **Refresh** does.

@@ -492,7 +492,7 @@ internal sealed class ContentSyncActionService(
         string target = ContentSyncRules.InstanceName(ContentSyncRules.TargetName(settings.Source.TargetUrl), options.Value.TargetLabel);
         var message = new StringBuilder(request.ScheduledRestore is { } when
             ? $"Sync scheduled: {count} {noun} ({languages}) to {target}, restored on {ContentSyncRules.RestoreTimeText(when, timeProvider.LocalTimeZone)}."
-            : $"Sync started: {count} {noun} ({languages}) to {target}. The target usually restores it within 30 seconds; then reload the list.");
+            : $"Sync started: {count} {noun} ({languages}) to {target}. The target usually restores it within 30 seconds.");
 
         if (started.Count > 1)
         {
@@ -530,7 +530,7 @@ internal sealed class ContentSyncActionService(
         var text = new StringBuilder()
             .AppendLine($"Sync {syncGuid} started from the Content Sync Toolkit's status list by {userName}.")
             .AppendLine($"Language: {language}. {char.ToUpperInvariant(noun[0])}{noun[1..]}: {rows.Count}.")
-            .AppendLine(request.ScheduledRestore is { } when ? $"Restore on the target: {when:u}." : "Restore on the target: immediately.");
+            .AppendLine(request.ScheduledRestore is { } when ? $"Restore on the target: {when.ToUniversalTime():u}." : "Restore on the target: immediately.");
 
         if (includeForms)
         {

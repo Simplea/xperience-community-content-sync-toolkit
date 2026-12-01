@@ -32,6 +32,8 @@ interface RouteState {
   readonly syncRunning: boolean;
   /** How many times this user's syncs started or ended: the list reloads when it changes. */
   readonly syncChanges: number;
+  /** Seconds until this user's next scheduled sync is due, if one is waiting: asked again then. */
+  readonly syncDueInSeconds: number | null;
 }
 
 const isDialogOpen = () => document.querySelector("[role='dialog']") !== null;
@@ -148,13 +150,13 @@ const Side = ({ side }: { side: RouteSide }) => {
  * The line above a status list: this instance → the target, with a dot for what the list's last request
  * to the target got, a Feedback link, and once per version a line after the editor's first completed
  * sync. The dot asks the page (GetRouteState), which answers from memory: nothing is sent to the target.
- * It asks again whenever the list changes or a dialog closes, and every few seconds while the editor's sync
- * runs. When the editor's syncs started or ended since the list loaded, it reloads the list once no dialog
+ * It asks again whenever the list changes or a dialog closes, every few seconds while the editor's sync
+ * runs, and when a scheduled one is due. When the editor's syncs started or ended since the list loaded, it reloads the list once no dialog
  * is open. See
  * docs/specs/route-chip-and-feedback.md and docs/specs/sync-actions.md.
  */
 export const RouteChip = ({ route }: { route: RouteProps }) => {
-  const [state, setState] = useState<RouteState>({ target: "unknown", syncedRecently: false, syncRunning: false, syncChanges: 0 });
+  const [state, setState] = useState<RouteState>({ target: "unknown", syncedRecently: false, syncRunning: false, syncChanges: 0, syncDueInSeconds: null });
   const [dismissed, setDismissed] = useState(() => isDismissed(route.feedbackStorageKey));
   const root = useRef<HTMLDivElement>(null);
 
@@ -219,13 +221,19 @@ export const RouteChip = ({ route }: { route: RouteProps }) => {
   }, []);
 
   // While this user's sync runs and no dialog is open, ask again every few seconds, so the list reloads
-  // and the line shows as soon as it ends.
+  // and the line shows as soon as it ends. A scheduled sync isn't followed until its time: ask again
+  // then (at most an hour later, then again), and every few seconds after that.
   useEffect(() => {
-    if (!state.syncRunning) {
+    let delay: number;
+    if (state.syncRunning) {
+      delay = 3;
+    } else if (state.syncDueInSeconds !== null) {
+      delay = Math.min(Math.max(state.syncDueInSeconds + 2, 3), 3600);
+    } else {
       return undefined;
     }
 
-    const poll = window.setTimeout(() => (isDialogOpen() ? undefined : getRef.current()), 3000);
+    const poll = window.setTimeout(() => (isDialogOpen() ? undefined : getRef.current()), delay * 1000);
     return () => window.clearTimeout(poll);
   }, [state]);
 
