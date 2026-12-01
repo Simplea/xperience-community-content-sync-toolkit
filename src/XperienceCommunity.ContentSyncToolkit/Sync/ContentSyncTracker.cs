@@ -26,6 +26,15 @@ internal sealed record ContentSyncTrackedSync(
     public DateTimeOffset? FinishedAt { get; init; }
 
     public bool IsRunning => FinishedAt is null;
+
+    /// <summary>Whether it's scheduled and its time hasn't come: nothing happens to it until then.</summary>
+    public bool IsWaitingAt(DateTimeOffset now) => ScheduledRestore is { } when && when.ToUniversalTime() > now.UtcDateTime;
+
+    /// <summary>When the target is expected to start on it: the scheduled time, or when it started.</summary>
+    public DateTimeOffset ExpectedFrom =>
+        ScheduledRestore is { } when && new DateTimeOffset(when.ToUniversalTime(), TimeSpan.Zero) > StartedAt
+            ? new DateTimeOffset(when.ToUniversalTime(), TimeSpan.Zero)
+            : StartedAt;
 }
 
 /// <summary>
@@ -121,9 +130,33 @@ internal sealed class ContentSyncTracker(TimeProvider timeProvider)
     /// </summary>
     public long SyncChanges(string userName) => changes.GetValueOrDefault(userName);
 
-    /// <summary>Whether this user has a sync from the lists still running, on either tab.</summary>
-    public bool HasRunningSync(string userName) =>
-        syncs.Values.Any(sync => sync.IsRunning && string.Equals(sync.UserName, userName, StringComparison.OrdinalIgnoreCase));
+    /// <summary>
+    /// Whether this user has a sync from the lists running now, on either tab. A scheduled sync whose time
+    /// hasn't come doesn't count; see <see cref="SecondsUntilScheduledSync"/>.
+    /// </summary>
+    public bool HasRunningSync(string userName)
+    {
+        var now = timeProvider.GetUtcNow();
+        return syncs.Values.Any(sync => sync.IsRunning && !sync.IsWaitingAt(now) && IsUsers(sync, userName));
+    }
+
+    /// <summary>
+    /// Seconds until this user's next scheduled sync from the lists is due, rounded up; <see langword="null"/>
+    /// when none is waiting. The list asks again then, instead of every few seconds until it.
+    /// </summary>
+    public int? SecondsUntilScheduledSync(string userName)
+    {
+        var now = timeProvider.GetUtcNow();
+        var due = syncs.Values
+            .Where(sync => sync.IsRunning && sync.IsWaitingAt(now) && IsUsers(sync, userName))
+            .Select(sync => sync.ExpectedFrom - now)
+            .DefaultIfEmpty(TimeSpan.MinValue)
+            .Min();
+        return due == TimeSpan.MinValue ? null : (int)Math.Ceiling(due.TotalSeconds);
+    }
+
+    private static bool IsUsers(ContentSyncTrackedSync sync, string userName) =>
+        string.Equals(sync.UserName, userName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Failed syncs of this kind from the last 24 hours, newest first; older ones are forgotten.</summary>
     public IReadOnlyList<ContentSyncTrackedSync> RecentFailures(ContentInventoryItemKind kind)

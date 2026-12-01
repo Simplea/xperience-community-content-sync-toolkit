@@ -230,7 +230,8 @@ internal abstract partial class ContentSyncStatusTabBase(
             state.ToString().ToLowerInvariant(),
             links && tracker.HasRecentCompletedSync(userName),
             tracker.HasRunningSync(userName),
-            tracker.SyncChanges(userName)));
+            tracker.SyncChanges(userName),
+            tracker.SecondsUntilScheduledSync(userName)));
     }
 
     // Without a target to compare with, this instance has nothing to show here, and the application
@@ -349,8 +350,13 @@ internal abstract partial class ContentSyncStatusTabBase(
     public async Task<ICommandResponse<MassActionResult>> SyncSelected(
         IEnumerable<string> identifiers, ContentSyncConfirmationModel? model, CancellationToken cancellationToken)
     {
-        var result = await RunSyncAsync([.. identifiers], model?.ScheduledRestore, cancellationToken);
         var response = ResponseFrom(new MassActionResult(false, false));
+        if (model is { IsMissingTime: true })
+        {
+            return response.AddErrorMessage(ContentSyncConfirmationModel.MissingTimeMessage);
+        }
+
+        var result = await RunSyncAsync([.. identifiers], model?.ScheduledRestore, cancellationToken);
         return result.Succeeded ? response.AddSuccessMessage(result.Message) : response.AddErrorMessage(result.Message);
     }
 

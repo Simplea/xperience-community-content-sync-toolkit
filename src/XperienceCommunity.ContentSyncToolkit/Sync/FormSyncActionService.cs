@@ -200,7 +200,7 @@ internal sealed class FormSyncActionService(
         string target = ContentSyncRules.InstanceName(ContentSyncRules.TargetName(settings.Source.TargetUrl), options.Value.TargetLabel);
         string message = scheduledRestore is { } when
             ? $"Sync scheduled: {count} {noun} to {target}, restored on {ContentSyncRules.RestoreTimeText(when, timeProvider.LocalTimeZone)}."
-            : $"Sync started: {count} {noun} to {target}. The target usually restores it within 30 seconds; then reload the list.";
+            : $"Sync started: {count} {noun} to {target}. The target usually restores it within 30 seconds.";
 
         return skipped.Count > 0 ? $"{message} {ContentSyncActionService.DescribeSkipped(skipped)}" : message;
     }
@@ -214,7 +214,7 @@ internal sealed class FormSyncActionService(
         var text = new StringBuilder()
             .AppendLine($"Sync {syncGuid} started from the Content Sync Toolkit's Forms tab by {userName}.")
             .AppendLine($"Forms: {rows.Count}.")
-            .AppendLine(scheduledRestore is { } when ? $"Restore on the target: {when:u}." : "Restore on the target: immediately.");
+            .AppendLine(scheduledRestore is { } when ? $"Restore on the target: {when.ToUniversalTime():u}." : "Restore on the target: immediately.");
 
         foreach (var row in rows)
         {

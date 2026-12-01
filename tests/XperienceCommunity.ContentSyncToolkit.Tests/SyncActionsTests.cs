@@ -14,6 +14,17 @@ namespace XperienceCommunity.ContentSyncToolkit.Tests;
 // each supported version. See docs/specs/sync-actions.md.
 public class SyncActionsTests
 {
+    [Test]
+    public void Confirmation_ScheduledWithoutATime_IsRefused()
+    {
+        var at = new DateTime(2026, 12, 1, 16, 0, 0, DateTimeKind.Utc);
+
+        Assert.That(new ContentSyncConfirmationModel { When = ContentSyncConfirmationModel.Later }.IsMissingTime, Is.True);
+        Assert.That(new ContentSyncConfirmationModel { When = ContentSyncConfirmationModel.Now }.IsMissingTime, Is.False);
+        Assert.That(new ContentSyncConfirmationModel { When = ContentSyncConfirmationModel.Later, RestoreAt = at }.ScheduledRestore, Is.EqualTo(at));
+        Assert.That(new ContentSyncConfirmationModel { When = ContentSyncConfirmationModel.Now, RestoreAt = at }.ScheduledRestore, Is.Null, "a time left in the field is ignored when Immediately is chosen");
+    }
+
     private static readonly Guid itemGuid = Guid.NewGuid();
 
     private static ContentInventoryItem Inventory(string language = "en") =>

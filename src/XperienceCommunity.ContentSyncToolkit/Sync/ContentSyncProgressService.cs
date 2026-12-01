@@ -24,8 +24,14 @@ internal sealed class ContentSyncProgressService(
 {
     private static readonly TimeSpan pollInterval = TimeSpan.FromSeconds(3);
 
-    // Kentico can leave a sync waiting for a target that never picks it up; stop following it then.
+    // Kentico can leave a sync waiting for a target that never picks it up; stop following it then,
+    // counting from when the target should start on it (the scheduled time, for a scheduled sync).
     private static readonly TimeSpan giveUpAfter = TimeSpan.FromHours(2);
+
+    // A scheduled sync reads Completed ("Restoration scheduled") once the target has it, not once the
+    // target has applied it, and the source is never told when that happens. The target's Content sync
+    // restoration task runs every 30 seconds, so it's followed until two runs after its time.
+    internal static readonly TimeSpan ScheduledRestoreAllowance = TimeSpan.FromSeconds(60);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -47,6 +53,18 @@ internal sealed class ContentSyncProgressService(
         }
     }
 
+    /// <summary>Whether to stop following a sync: the target hasn't restored it long after it should have started.</summary>
+    internal static bool HasGivenUp(ContentSyncTrackedSync sync, DateTimeOffset now) => now - sync.ExpectedFrom > giveUpAfter;
+
+    /// <summary>
+    /// Whether a scheduled sync that reads Completed may still be waiting for the target to apply it (see
+    /// <see cref="ScheduledRestoreAllowance"/>): it stays running until then.
+    /// </summary>
+    internal static bool AwaitsRestore(ContentSyncTrackedSync sync, ContentSyncProgress progress, DateTimeOffset now) =>
+        sync.ScheduledRestore is not null
+        && progress.State == ContentSyncProgressState.Completed
+        && now < sync.ExpectedFrom + ScheduledRestoreAllowance;
+
     private async Task PollAsync(CancellationToken cancellationToken)
     {
         // The engine wraps Kentico's scoped services, so each round gets its own scope.
@@ -57,14 +75,19 @@ internal sealed class ContentSyncProgressService(
         foreach (var sync in tracker.Running)
         {
             // A scheduled sync has nothing to report until its time.
-            if (sync.ScheduledRestore is { } when && when.ToUniversalTime() > timeProvider.GetUtcNow().UtcDateTime)
+            if (sync.IsWaitingAt(timeProvider.GetUtcNow()))
             {
                 continue;
             }
 
-            var progress = timeProvider.GetUtcNow() - sync.StartedAt > giveUpAfter
+            var progress = HasGivenUp(sync, timeProvider.GetUtcNow())
                 ? new ContentSyncProgress(ContentSyncProgressState.TimedOut, "No answer", "The target didn't restore it in time.", [])
                 : await engine.GetProgressAsync(sync.SyncGuid, cancellationToken);
+            if (AwaitsRestore(sync, progress, timeProvider.GetUtcNow()))
+            {
+                continue;
+            }
+
             tracker.Update(sync.SyncGuid, progress);
 
             if (progress.IsFinished)

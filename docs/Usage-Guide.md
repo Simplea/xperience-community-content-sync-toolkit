@@ -284,8 +284,10 @@ After a sync:
   progress. They can't be synced again until it ends.
 - The list updates by itself: when you close Xperience's Sync dialog, the
   rows show **Syncing**, and once the target has restored the sync (usually
-  within 30 seconds) they show their new status. Syncs started elsewhere, such
-  as in the Content hub, show after Refresh.
+  within 30 seconds) they show their new status. A sync scheduled for later
+  shows **Syncing** until about a minute after its time, when the target has
+  applied it. Syncs started elsewhere, such as in the Content hub, show after
+  Refresh.
 - If a sync fails, a message at the top of the page says why and who started
   it, until those rows are synced again or 24 hours pass.
 - Each sync is in Xperience's **List of content synchronizations**, and the
@@ -298,7 +300,8 @@ missing parent pages, as when synced from the page tree.
 
 On Xperience versions without this dialog, such as 30.8.0, Sync shows a
 confirmation instead: **Sync selected** offers **Immediately** or **At a
-scheduled time**, and a row's own Sync restores immediately.
+scheduled time**, with the time in **Scheduled time**, and a row's own Sync
+restores immediately.
 
 To keep the pages read-only, set `ContentSyncToolkit:SyncActions` to `false`.
 
