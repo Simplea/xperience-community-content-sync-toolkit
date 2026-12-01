@@ -226,8 +226,9 @@ item is listed, pending ones first.
   exist on this instance; their name links to it on the target instead.
 - **Refresh** fetches the target's inventory again instead of using the cached
   copy. The applied filters and search are kept. Without it, the target's list
-  is reused for up to 90 seconds (`InventoryCacheDuration`), so a page can
-  still show an item as New right after you sync it. The target also
+  is reused for up to 90 seconds (`InventoryCacheDuration`), so after a sync
+  started outside the list, such as in the Content hub, a page can still show
+  the item as New. The target also
   applies a sync within about 30 seconds of receiving it, so wait that long,
   then use Refresh. Hover the button for a reminder.
 - Hover the ⓘ next to **Status** or **Last published** for a short
@@ -281,8 +282,10 @@ After a sync:
 
 - Rows in a running sync show a grey **Syncing** tag; hover it for its
   progress. They can't be synced again until it ends.
-- The list doesn't update by itself. Reload it or use **Refresh** once the
-  target has restored the sync (usually within 30 seconds).
+- The list updates by itself: when you close Xperience's Sync dialog, the
+  rows show **Syncing**, and once the target has restored the sync (usually
+  within 30 seconds) they show their new status. Syncs started elsewhere, such
+  as in the Content hub, show after Refresh.
 - If a sync fails, a message at the top of the page says why and who started
   it, until those rows are synced again or 24 hours pass.
 - Each sync is in Xperience's **List of content synchronizations**, and the
@@ -420,8 +423,8 @@ here but still live on the target is the gap with the most consequences.
 - You created a page and unpublished it before syncing: a sync creates it on
   the target, unpublished. (An unpublished content hub item the target doesn't
   have isn't listed, because Content Sync makes no change for it.)
-- Right after a sync, until the target applies it and the page is refreshed;
-  see Refresh above.
+- Right after a sync started outside the list, until the target applies it
+  and the page is refreshed; see Refresh above.
 
 **Changed**
 

@@ -154,6 +154,25 @@ public class RouteChipTests
         new(Guid.NewGuid(), ContentInventoryItemKind.WebPage, [(Guid.NewGuid(), "en")], userName, DateTimeOffset.UnixEpoch, null);
 
     [Test]
+    public void SyncChanges_CountsThisUsersStartsAndEnds()
+    {
+        var tracker = new ContentSyncTracker(new ManualTimeProvider());
+        var mine = Sync("editor");
+        Assert.That(tracker.SyncChanges("editor"), Is.Zero);
+
+        tracker.Add(mine);
+        tracker.Add(Sync("someone-else"));
+        Assert.That(tracker.SyncChanges("Editor"), Is.EqualTo(1), "started; someone else's sync doesn't count");
+
+        tracker.Update(mine.SyncGuid, new ContentSyncProgress(ContentSyncProgressState.WaitingForTarget, null, null, []));
+        Assert.That(tracker.SyncChanges("editor"), Is.EqualTo(1), "still running");
+
+        tracker.Update(mine.SyncGuid, new ContentSyncProgress(ContentSyncProgressState.Completed, null, null, []));
+        tracker.Update(mine.SyncGuid, new ContentSyncProgress(ContentSyncProgressState.Completed, null, null, []));
+        Assert.That(tracker.SyncChanges("editor"), Is.EqualTo(2), "ended, counted once");
+    }
+
+    [Test]
     public void HasRecentCompletedSync_OnlyForThisUsersCompletedSync()
     {
         var time = new ManualTimeProvider();
