@@ -6,7 +6,7 @@ latest version used by the integration site.
 ## Supported range
 
 - Minimum supported Xperience version: `30.8.0`.
-- Latest build-verified Xperience version: `31.9.1`.
+- Latest build-verified Xperience version: `31.11.0`.
 
 `30.8.0` is not an arbitrary floor: it is the first version where Xperience's
 own Content Sync feature covers both content-hub items (added in `30.5.0`, the
@@ -325,6 +325,23 @@ later: the API deletes into the recycle bin from that version.
   content item, deleted from their rows.
 - `30.8.0`, with `DeleteFromSource` on: the target doesn't offer it (no recycle
   bin), and the lists show no Move to recycle bin on target.
+
+### 1.0.0-beta.6 release build
+
+Checked in December 2026 on the release branch, packed and installed like a
+consumer would, on both ends of the range:
+
+- `31.11.0`: Pages, Content hub and Forms (with its workspace dropdown and Hide
+  forms in sync), the route chip with a green dot, Refresh, the bin buttons of
+  Move to recycle bin on target, and the lists fitting the 905px grid at 1440px.
+  The Feedback link opened GitHub's form with both versions filled in; after a
+  sync, the one-time line opened the release's feedback discussion and went
+  away.
+- `30.8.0`: Pages and Content hub, no Forms tab and no bin buttons, the lists
+  fitting at 1440px (this check found them 8px too wide with one action button,
+  fixed before the release). With the target stopped: a red dot, the disabled
+  Target unavailable row, and `TARGETUNREACHABLE` in the Event log; with it
+  started again, `TARGETRECOVERED` and the list back.
 
 ## Updating versions
 
