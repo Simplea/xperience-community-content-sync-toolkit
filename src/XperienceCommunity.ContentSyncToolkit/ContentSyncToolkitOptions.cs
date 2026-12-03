@@ -71,4 +71,12 @@ public sealed class ContentSyncToolkitOptions
     /// docs/specs/route-chip-and-feedback.md.
     /// </summary>
     public bool FeedbackLinks { get; set; } = true;
+
+    /// <summary>
+    /// On a target: whether a source's status pages may delete items that are only here (Delete on
+    /// target), into this instance's recycle bin. Off by default. Only for a user with the same user name
+    /// here, with the permissions Kentico requires to delete the item here, and only on Xperience 30.12.0
+    /// and later. See docs/specs/delete-on-target.md.
+    /// </summary>
+    public bool DeleteFromSource { get; set; }
 }

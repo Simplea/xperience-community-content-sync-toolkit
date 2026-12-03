@@ -32,6 +32,10 @@ instance with its Content Sync target, with what's still pending listed first:
 - A **Forms** tab (from Xperience 30.9.0): New, Changed, Only on target or In
   sync per form, with the fields a sync would remove, and Sync as on the other
   tabs. Pages can take their forms along with **Include forms**.
+- **Move to recycle bin on target**, if the target turns it on: items only on
+  the target (deleted here, or created there) are moved to the target's recycle
+  bin from a row or a selection, after a review of what will be moved. The
+  target checks the same user's permissions there. Targets from Xperience 30.12.0.
 - Built for large sites: a tab of 20,000 pages opens in about a third of a
   second.
 

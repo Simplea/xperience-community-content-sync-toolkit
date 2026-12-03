@@ -50,6 +50,9 @@ public static class ContentSyncToolkitServiceCollectionExtensions
         services.TryAddSingleton<IContentInventoryCache, ContentInventoryCache>();
         services.TryAddScoped<IContentSyncStatusService, ContentSyncStatusService>();
         services.TryAddScoped<IFormSyncStatusService, FormSyncStatusService>();
+        // Delete on target, on a target; it answers only with ContentSyncToolkit:DeleteFromSource on. See docs/specs/delete-on-target.md.
+        services.TryAddScoped<ContentSyncRolePermissions>();
+        services.TryAddScoped<Delete.ITargetDeleteService, Delete.TargetDeleteService>();
 
         // The sync status pages are part of Kentico's Content synchronization application, which opens on
         // them on every instance, so their services can't depend on the instance's role.

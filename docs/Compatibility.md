@@ -302,6 +302,30 @@ mode from `30.9.0` too (checked in December 2026; earlier notes said `30.11.0`).
   an editor without Forms permissions.
 - `30.8.0`: no Forms tab and no Include forms; the other tabs as before.
 
+### Move to recycle bin on target (1.0.0-beta.6)
+
+Checked in December 2026, while it was built; see
+[delete-on-target.md](specs/delete-on-target.md). The target needs `30.12.0` or
+later: the API deletes into the recycle bin from that version.
+
+- `31.11.0`, with `DeleteFromSource` on the target: from a row and from ticked
+  rows on the Pages tab (a page deleted here with a redirect got the same
+  redirect on the target; a page only on the target, no redirect) and the
+  Content hub tab (an item deleted here); the target's recycle bin shows the
+  user; both Event logs; the list updated after the dialog closed. As an editor
+  without Content hub's Delete here, the button was disabled; with it, the
+  target refused, as it has no user with that name. On the target's API, a
+  page with a child page went with it, and a user without the page permissions
+  was refused.
+- `31.11.0`, also: a page with a child page (both went, counted once) and a page
+  whose child page is still on the source (refused), an editor with a matching
+  user on the target (the recycle bin shows that user), and an item locked on
+  the target (deleted, as Kentico allows).
+- `30.12.0`, a new pair from Kentico's template: a page with a redirect and a
+  content item, deleted from their rows.
+- `30.8.0`, with `DeleteFromSource` on: the target doesn't offer it (no recycle
+  bin), and the lists show no Move to recycle bin on target.
+
 ## Updating versions
 
 - Retest and update the latest verified version after every Xperience refresh.

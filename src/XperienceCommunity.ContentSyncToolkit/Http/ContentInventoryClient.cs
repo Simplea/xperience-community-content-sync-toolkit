@@ -104,6 +104,19 @@ internal sealed class ContentInventoryClient(HttpClient httpClient, IContentSync
             : FormInventoryFetchResult.Failed(FailureStatus(status), endpointMissing: statusCode == 404);
     }
 
+    // Delete on target: a 404 is a target that doesn't offer it (off, older, or no recycle bin), which isn't
+    // a problem to report. See docs/specs/delete-on-target.md.
+    private const string DeleteRoute = ContentSyncToolkitConstants.ControllerRoute + "/delete-on-target";
+
+    public async Task<bool> CanDeleteOnTargetAsync(CancellationToken cancellationToken) =>
+        (await FetchAsync<DeleteOnTargetCapabilityResponse>($"{DeleteRoute}/capability", cancellationToken)).Body?.Enabled == true;
+
+    public async Task<IReadOnlyList<DeleteOnTargetPlanRow>?> PlanDeleteOnTargetAsync(DeleteOnTargetRequest request, CancellationToken cancellationToken) =>
+        (await FetchAsync<DeleteOnTargetPlanResponse>($"{DeleteRoute}/plan", cancellationToken, request)).Body?.Rows;
+
+    public async Task<IReadOnlyList<DeleteOnTargetResultRow>?> DeleteOnTargetAsync(DeleteOnTargetRequest request, CancellationToken cancellationToken) =>
+        (await FetchAsync<DeleteOnTargetResponse>($"{DeleteRoute}/delete", cancellationToken, request)).Body?.Rows;
+
     private static TargetItemIdsFetchResult ToItemIdsResult(Fetched<TargetItemIdsResponse> fetched)
     {
         var (status, body, _, _) = fetched;
@@ -180,7 +193,7 @@ internal sealed class ContentInventoryClient(HttpClient httpClient, IContentSync
     }
 
     private async Task<Fetched<TResponse>> FetchAsync<TResponse>(
-        string requestUri, CancellationToken cancellationToken)
+        string requestUri, CancellationToken cancellationToken, object? postBody = null)
         where TResponse : class
     {
         if (httpClient.BaseAddress is null)
@@ -194,7 +207,9 @@ internal sealed class ContentInventoryClient(HttpClient httpClient, IContentSync
 
         try
         {
-            response = await httpClient.GetAsync(requestUri, cancellationToken);
+            response = postBody is null
+                ? await httpClient.GetAsync(requestUri, cancellationToken)
+                : await httpClient.PostAsJsonAsync(requestUri, postBody, cancellationToken);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
