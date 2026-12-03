@@ -26,6 +26,7 @@ public class ContentSyncToolkitServiceCollectionExtensionsTests
         services.AddSingleton<IInfoProvider<ContentLanguageInfo>>(_ => null!);
         services.AddSingleton<IInfoProvider<WorkspaceInfo>>(_ => null!);
         services.AddSingleton<IEventLogService>(_ => null!);
+        services.AddSingleton<CMS.Helpers.IProgressiveCache>(_ => null!);
 
         return services;
     }

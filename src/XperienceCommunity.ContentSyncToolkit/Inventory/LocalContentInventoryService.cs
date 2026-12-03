@@ -1,6 +1,7 @@
 using CMS.ContentEngine;
 using CMS.Core;
 using CMS.DataEngine;
+using CMS.Helpers;
 using CMS.Websites;
 
 namespace XperienceCommunity.ContentSyncToolkit.Inventory;
@@ -18,14 +19,17 @@ namespace XperienceCommunity.ContentSyncToolkit.Inventory;
 internal sealed class LocalContentInventoryService(
     IContentQueryExecutor contentQueryExecutor,
     IContentScopeLookup scopeLookup,
-    IEventLogService eventLogService) : ILocalContentInventoryService
+    IEventLogService eventLogService,
+    IProgressiveCache progressiveCache) : ILocalContentInventoryService
 {
     // Items are read in batches by content item ID (keyset paging): each batch starts after the last
     // ID read, so its cost doesn't grow with how far into the list it is, as Offset's does. Each batch
     // also has a fixed cost across every content type it covers, so batches are large. Measured on a
-    // 20,000-item rig: Offset with 500-item batches took 1.8-4 s, this takes 0.2-0.4 s. See
+    // 20,000-item rig: Offset with 500-item batches took 1.8-4 s, this takes 0.2-0.4 s. With the
+    // database in another region, each batch costs a round trip of 0.1-0.2 s, so 35,000 items took
+    // 2.2 s in 5,000-item batches and 0.7-1.0 s in 20,000-item ones. See
     // docs/specs/content-inventory-foundation.md, Large inventories.
-    private const int PageSize = 5000;
+    private const int PageSize = 20000;
 
     // The published versions. The default ForPreview = false returns each item's published version
     // even when a newer draft exists, which is what Content Sync would push.
@@ -56,7 +60,7 @@ internal sealed class LocalContentInventoryService(
         var unpublished = await PageThroughAsync(
             afterId => QueryWebPagesAsync(websiteChannelName, languageName, contentTypeDisplayNames, keys, afterId, unpublishedOnly: true, cancellationToken), keys);
 
-        return await WithDisplayNamesAsync(Merge(published, unpublished), keys, cancellationToken);
+        return await WithDisplayNamesAsync(Merge(published, unpublished), keys, WebsiteChannelContentItemIds(websiteChannelName), cancellationToken);
     }
 
     public async Task<IReadOnlyList<ContentInventoryItem>> GetContentHubItemsAsync(
@@ -87,7 +91,7 @@ internal sealed class LocalContentInventoryService(
         var unpublished = await PageThroughAsync(
             afterId => QueryContentHubItemsAsync(workspaceName, languageName, contentTypeDisplayNames, keys, afterId, unpublishedOnly: true, cancellationToken), keys);
 
-        return await WithDisplayNamesAsync(Merge(published, unpublished), keys, cancellationToken);
+        return await WithDisplayNamesAsync(Merge(published, unpublished), keys, WorkspaceContentItemIds(workspaceName), cancellationToken);
     }
 
     // The workspaces the items are in, each listed as above and kept to the items asked for: the same
@@ -256,7 +260,19 @@ internal sealed class LocalContentInventoryService(
     }
 
     // Display names keyed by code name, for the given content type type (website or reusable).
-    private static async Task<IReadOnlyDictionary<string, string>> GetContentTypeDisplayNamesAsync(
+    // Kept in Kentico's data cache, dropped as soon as any content type changes.
+    private Task<IReadOnlyDictionary<string, string>> GetContentTypeDisplayNamesAsync(
+        string contentTypeType, CancellationToken cancellationToken) =>
+        progressiveCache.LoadAsync(
+            async (settings, ct) =>
+            {
+                settings.CacheDependency = CacheHelper.GetCacheDependency($"{DataClassInfo.OBJECT_TYPE}|all");
+                return await ReadContentTypeDisplayNamesAsync(contentTypeType, ct);
+            },
+            new CacheSettings(60, "XperienceCommunity.ContentSyncToolkit", "ContentTypeDisplayNames", contentTypeType),
+            cancellationToken);
+
+    private static async Task<IReadOnlyDictionary<string, string>> ReadContentTypeDisplayNamesAsync(
         string contentTypeType, CancellationToken cancellationToken)
     {
         // DataClassInfoProvider implements CMS.DataEngine.Internal.INotManagedByContainer, so
@@ -280,13 +296,28 @@ internal sealed class LocalContentInventoryService(
     private const string MetadataLanguageIdColumn = "ContentItemLanguageMetadataContentLanguageID";
     private const string MetadataDisplayNameColumn = "ContentItemLanguageMetadataDisplayName";
 
-    // Keeps each WHERE IN list well below SQL Server's limits.
-    private const int DisplayNameBatchSize = 1000;
+    // The content item IDs of a channel's pages, or of a workspace's items, as a subquery by name, so the
+    // display names are read in one query, whatever the number of items.
+    internal static ObjectQuery WebsiteChannelContentItemIds(string websiteChannelName) =>
+        new ObjectQuery("cms.webpageitem")
+            .Column("WebPageItemContentItemID")
+            .WhereIn("WebPageItemWebsiteChannelID", new ObjectQuery("cms.websitechannel")
+                .Column("WebsiteChannelID")
+                .WhereIn("WebsiteChannelChannelID", new ObjectQuery("cms.channel")
+                    .Column("ChannelID")
+                    .WhereEquals("ChannelName", websiteChannelName)));
+
+    internal static ObjectQuery WorkspaceContentItemIds(string workspaceName) =>
+        new ObjectQuery("cms.contentitem")
+            .Column("ContentItemID")
+            .WhereIn("ContentItemWorkspaceID", new ObjectQuery("cms.workspace")
+                .Column("WorkspaceID")
+                .WhereEquals("WorkspaceName", workspaceName));
 
     // Display names are a convenience: if the query fails (e.g. a version renamed the object type),
     // the inventory is returned with code names, which readers fall back to, and the error is logged.
     private async Task<IReadOnlyList<ContentInventoryItem>> WithDisplayNamesAsync(
-        IReadOnlyList<ContentInventoryItem> items, ContentItemKeys keys, CancellationToken cancellationToken)
+        IReadOnlyList<ContentInventoryItem> items, ContentItemKeys keys, ObjectQuery scopeContentItemIds, CancellationToken cancellationToken)
     {
         if (items.Count == 0 || keys.LanguageId is not int languageId)
         {
@@ -296,20 +327,17 @@ internal sealed class LocalContentInventoryService(
         var displayNames = new Dictionary<int, string>();
         try
         {
-            foreach (int[] batch in keys.ContentItemIds.Values.Distinct().Chunk(DisplayNameBatchSize))
-            {
-                var rows = await new ObjectQuery(LanguageMetadataObjectType)
-                    .Columns(MetadataContentItemIdColumn, MetadataDisplayNameColumn)
-                    .WhereEquals(MetadataLanguageIdColumn, languageId)
-                    .WhereIn(MetadataContentItemIdColumn, batch)
-                    .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+            var rows = await new ObjectQuery(LanguageMetadataObjectType)
+                .Columns(MetadataContentItemIdColumn, MetadataDisplayNameColumn)
+                .WhereEquals(MetadataLanguageIdColumn, languageId)
+                .WhereIn(MetadataContentItemIdColumn, scopeContentItemIds)
+                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
 
-                foreach (var row in rows)
+            foreach (var row in rows)
+            {
+                if (row.GetValue(MetadataDisplayNameColumn) is string displayName && displayName.Length > 0)
                 {
-                    if (row.GetValue(MetadataDisplayNameColumn) is string displayName && displayName.Length > 0)
-                    {
-                        displayNames[Convert.ToInt32(row.GetValue(MetadataContentItemIdColumn))] = displayName;
-                    }
+                    displayNames[Convert.ToInt32(row.GetValue(MetadataContentItemIdColumn))] = displayName;
                 }
             }
         }

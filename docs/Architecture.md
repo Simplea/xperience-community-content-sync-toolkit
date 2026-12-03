@@ -134,7 +134,7 @@ would duplicate the runtime gate that's already mandatory for the "disabled
 looks identical to wrong secret" security requirement.
 
 **No wire-level pagination.** `ILocalContentInventoryService` reads the items
-in batches of 5,000 by content item ID (keyset paging, looped until a batch
+in batches of 20,000 by content item ID (keyset paging, looped until a batch
 returns fewer items), reading only the columns it maps, and returns one complete
 in-memory list. On a 20,000-item inventory that takes ~0.2-0.3 s, the target's
 response is 7-8 MB, and its cached list ~7 MB (see the foundation spec, Large

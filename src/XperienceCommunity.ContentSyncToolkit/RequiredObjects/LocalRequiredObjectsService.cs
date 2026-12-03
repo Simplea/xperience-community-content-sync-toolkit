@@ -3,6 +3,7 @@ using System.Text;
 
 using CMS.ContentEngine;
 using CMS.DataEngine;
+using CMS.Helpers;
 using CMS.Workspaces;
 
 namespace XperienceCommunity.ContentSyncToolkit.RequiredObjects;
@@ -20,9 +21,28 @@ public interface ILocalRequiredObjectsService
 internal sealed class LocalRequiredObjectsService(
     IInfoProvider<ContentLanguageInfo> contentLanguageInfoProvider,
     IInfoProvider<ChannelInfo> channelInfoProvider,
-    IInfoProvider<WorkspaceInfo> workspaceInfoProvider) : ILocalRequiredObjectsService
+    IInfoProvider<WorkspaceInfo> workspaceInfoProvider,
+    IProgressiveCache progressiveCache) : ILocalRequiredObjectsService
 {
-    public async Task<IReadOnlyList<RequiredObject>> GetRequiredObjectsAsync(CancellationToken cancellationToken)
+    // These objects change only when a developer or administrator changes them, so the list is kept in
+    // Kentico's data cache, which drops it as soon as any of them changes (on every instance of a web farm).
+    public Task<IReadOnlyList<RequiredObject>> GetRequiredObjectsAsync(CancellationToken cancellationToken) =>
+        progressiveCache.LoadAsync(
+            async (settings, ct) =>
+            {
+                settings.CacheDependency = CacheHelper.GetCacheDependency(
+                [
+                    $"{DataClassInfo.OBJECT_TYPE}|all",
+                    $"{ContentLanguageInfo.OBJECT_TYPE}|all",
+                    $"{ChannelInfo.OBJECT_TYPE}|all",
+                    $"{WorkspaceInfo.OBJECT_TYPE}|all",
+                ]);
+                return await ReadRequiredObjectsAsync(ct);
+            },
+            new CacheSettings(60, "XperienceCommunity.ContentSyncToolkit", "RequiredObjects"),
+            cancellationToken);
+
+    private async Task<IReadOnlyList<RequiredObject>> ReadRequiredObjectsAsync(CancellationToken cancellationToken)
     {
         // DataClassInfoProvider is deliberately excluded from DI by Kentico; see
         // LocalContentInventoryService.GetReusableContentTypeNamesAsync.
