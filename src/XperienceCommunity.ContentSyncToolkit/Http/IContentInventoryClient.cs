@@ -38,4 +38,18 @@ public interface IContentInventoryClient
     /// </summary>
     public Task<FormInventoryFetchResult> GetFormsAsync(CancellationToken cancellationToken) =>
         Task.FromResult(FormInventoryFetchResult.Failed(ContentInventoryFetchStatus.Error));
+
+    /// <summary>
+    /// Whether the target accepts Delete on target (on there, with a recycle bin). Implementations written
+    /// before this member existed say no. See docs/specs/delete-on-target.md.
+    /// </summary>
+    public Task<bool> CanDeleteOnTargetAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+
+    /// <summary>What deleting the rows on the target would do; <see langword="null"/> if the target didn't answer.</summary>
+    public Task<IReadOnlyList<DeleteOnTargetPlanRow>?> PlanDeleteOnTargetAsync(DeleteOnTargetRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<DeleteOnTargetPlanRow>?>(null);
+
+    /// <summary>Deletes the rows on the target, into its recycle bin; <see langword="null"/> if the target didn't answer.</summary>
+    public Task<IReadOnlyList<DeleteOnTargetResultRow>?> DeleteOnTargetAsync(DeleteOnTargetRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<DeleteOnTargetResultRow>?>(null);
 }

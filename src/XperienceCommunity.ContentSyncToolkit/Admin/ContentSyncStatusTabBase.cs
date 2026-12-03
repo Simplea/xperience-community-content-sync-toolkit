@@ -181,7 +181,13 @@ internal abstract partial class ContentSyncStatusTabBase(
         {
             AddSyncActions();
             AddFailedSyncCallout();
-            FitColumns(PageConfiguration.ColumnConfigurations, actionButtons: 1);
+            bool deletes = await dialog.Deletes.IsAvailableAsync(CancellationToken.None);
+            if (deletes)
+            {
+                AddDeleteActions();
+            }
+
+            FitColumns(PageConfiguration.ColumnConfigurations, actionButtons: deletes ? 2 : 1);
         }
 
         if (IsSourceConfigured && (await GetScopesAsync(CancellationToken.None)).Count == 0)
@@ -483,7 +489,10 @@ internal abstract partial class ContentSyncStatusTabBase(
         if (SyncActionsEnabled)
         {
             var dialogProperties = UsesSyncDialog ? await SyncDialogComponent().GetClientProperties() : null;
-            syncButton = new SyncButton(SynchronizeScopeNoun, RowConfirmationTitle, RowConfirmationDetail + PageOrderNote, dialogProperties);
+            syncButton = new SyncButton(SynchronizeScopeNoun, RowConfirmationTitle, RowConfirmationDetail + PageOrderNote, dialogProperties)
+            {
+                Delete = await GetDeleteButtonAsync(view.Scope, cancellationToken),
+            };
         }
 
         // Workspace display names, for items the target has in another workspace than this instance.
@@ -650,7 +659,11 @@ internal abstract partial class ContentSyncStatusTabBase(
     /// <param name="ConfirmationTitle">The confirmation's question, without Xperience's dialog.</param>
     /// <param name="ConfirmationDetail">The confirmation's text, without Xperience's dialog.</param>
     /// <param name="Dialog">Xperience's Sync dialog, which the button opens where this version has it; otherwise the confirmation.</param>
-    private sealed record SyncButton(string ScopeNoun, string ConfirmationTitle, string ConfirmationDetail, IActionComponentClientProperties? Dialog);
+    private sealed record SyncButton(string ScopeNoun, string ConfirmationTitle, string ConfirmationDetail, IActionComponentClientProperties? Dialog)
+    {
+        /// <summary>Each row's Delete on target button, when the target accepts it.</summary>
+        public DeleteButton? Delete { get; init; }
+    }
 
     // A row is one language version, identified by the item and its language, which the Sync actions
     // read back. With Sync actions on (syncButton set), the row ends with its Sync button.
@@ -710,6 +723,7 @@ internal abstract partial class ContentSyncStatusTabBase(
                             Disabled = !availability.CanSync,
                             ComponentProperties = dialogProperties,
                         },
+                        .. DeleteActions(item, details, syncButton.Delete),
                     ],
                 },
             ];
@@ -735,6 +749,7 @@ internal abstract partial class ContentSyncStatusTabBase(
                             Button = "Sync",
                         },
                     },
+                    .. DeleteActions(item, details, syncButton.Delete),
                 ],
             },
         ];

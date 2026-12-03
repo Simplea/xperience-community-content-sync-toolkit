@@ -8,7 +8,6 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Admin.Base.UIPages;
 using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
-using Kentico.Xperience.Admin.Websites.UIPages;
 
 using XperienceCommunity.ContentSyncToolkit.SyncStatus;
 
@@ -72,6 +71,18 @@ internal interface IContentSyncScopeAccess
     public Task<bool> CanSynchronizeFormsAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Delete on target, for content items: Content hub's Delete permission in the workspace here, as
+    /// Xperience requires to delete an item in it. See docs/specs/delete-on-target.md.
+    /// </summary>
+    public Task<bool> CanDeleteInWorkspaceAsync(int workspaceId, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    /// <summary>
+    /// Delete on target, for pages: the pages aren't here, so the permission new pages get in the channel:
+    /// Access channel and the Delete page permission on the channel's root (or Manage permissions).
+    /// </summary>
+    public Task<bool> CanDeletePagesAsync(ContentSyncScope websiteChannel, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    /// <summary>
     /// Which forms the user may see and sync, as in Xperience's Forms application: its View and Synchronize
     /// permissions, per workspace from <c>31.11.0</c>. Administrators may do both everywhere.
     /// </summary>
@@ -96,8 +107,7 @@ internal sealed class ContentSyncScopeAccess(
     IAuthenticatedUserAccessor authenticatedUserAccessor,
     IWorkspacePermissionEvaluator workspacePermissionEvaluator,
     IInfoProvider<UserInfo> userInfoProvider,
-    IInfoProvider<UserRoleInfo> userRoleInfoProvider,
-    IInfoProvider<ApplicationPermissionInfo> applicationPermissionInfoProvider,
+    ContentSyncRolePermissions rolePermissions,
     IInfoProvider<WebsiteChannelInfo> websiteChannelInfoProvider,
     IWebPageAclManagerFactory webPageAclManagerFactory,
     IContentSyncItemIdResolver itemIdResolver,
@@ -402,6 +412,39 @@ internal sealed class ContentSyncScopeAccess(
         return true;
     }
 
+    public async Task<bool> CanDeleteInWorkspaceAsync(int workspaceId, CancellationToken cancellationToken) =>
+        (await workspacePermissionEvaluator.Evaluate(SystemPermissions.DELETE, typeof(ContentHubApplication), workspaceId)).Succeeded;
+
+    public async Task<bool> CanDeletePagesAsync(ContentSyncScope websiteChannel, CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return false;
+        }
+
+        if (user.IsAdministrator())
+        {
+            return true;
+        }
+
+        var roleIds = await GetRoleIdsAsync(user, cancellationToken);
+        var channel = await websiteChannelInfoProvider.GetAsync(websiteChannel.Id, cancellationToken);
+        if (channel is null || !await HasChannelPermissionAsync(channel.WebsiteChannelGUID, SystemPermissions.VIEW, roleIds, cancellationToken))
+        {
+            return false;
+        }
+
+        if (await HasChannelPermissionAsync(channel.WebsiteChannelGUID, WebsiteChannelUIPermissions.MANAGE_PERMISSIONS, roleIds, cancellationToken))
+        {
+            return true;
+        }
+
+        // Page ID 0 is the channel root.
+        var root = await webPageAclManagerFactory.Create(websiteChannel.Id).GetPermissions(0, cancellationToken);
+        return PermissionCheck(roleIds, WebPageAclPermissions.DELETE)(root);
+    }
+
     private static async Task<bool> AnyAsync(ObjectQuery query, CancellationToken cancellationToken) =>
         (await query.TopN(1).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken)).Any();
 
@@ -409,18 +452,8 @@ internal sealed class ContentSyncScopeAccess(
     private static Func<WebPageAclConfigurationDescriptor, bool> DisplayCheck(IEnumerable<int> roleIds) =>
         PermissionCheck(roleIds, WebPageAclPermissions.DISPLAY);
 
-    // A page permission through any of the user's roles. Every permission but Display also needs Read
-    // (Kentico's page permission management: without it they have no effect).
-    private static Func<WebPageAclConfigurationDescriptor, bool> PermissionCheck(IEnumerable<int> roleIds, string permission)
-    {
-        var roleSet = roleIds.ToHashSet();
-        bool needsRead = !string.Equals(permission, WebPageAclPermissions.DISPLAY, StringComparison.OrdinalIgnoreCase);
-
-        return descriptor => descriptor.PermissionsConfiguration.Roles.Any(role =>
-            roleSet.Contains(role.RoleID)
-            && role.Permissions.Contains(permission, StringComparer.OrdinalIgnoreCase)
-            && (!needsRead || role.Permissions.Contains(WebPageAclPermissions.READ, StringComparer.OrdinalIgnoreCase)));
-    }
+    private static Func<WebPageAclConfigurationDescriptor, bool> PermissionCheck(IEnumerable<int> roleIds, string permission) =>
+        ContentSyncRolePermissions.PagePermissionCheck(roleIds, permission);
 
     // The Recycle bin application was added in 30.12.0, so its identifier and permission aren't
     // available as constants on the toolkit's minimum version.
@@ -516,37 +549,19 @@ internal sealed class ContentSyncScopeAccess(
         return aclByPage;
     }
 
-    private async Task<IReadOnlyList<int>> GetRoleIdsAsync(UserInfo user, CancellationToken cancellationToken) =>
-        [.. (await userRoleInfoProvider.Get()
-            .WhereEquals(nameof(UserRoleInfo.UserID), user.UserID)
-            .Column(nameof(UserRoleInfo.RoleID))
-            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .Select(userRole => userRole.RoleID)];
+    private Task<IReadOnlyList<int>> GetRoleIdsAsync(UserInfo user, CancellationToken cancellationToken) =>
+        rolePermissions.GetRoleIdsAsync(user.UserID, cancellationToken);
 
     private Task<bool> HasChannelPermissionAsync(
         Guid websiteChannelGuid, string permissionName, IReadOnlyList<int> roleIds, CancellationToken cancellationToken) =>
-        HasApplicationPermissionAsync(WebsiteChannelApplicationIdentifier(websiteChannelGuid), permissionName, roleIds, cancellationToken);
+        rolePermissions.HasChannelPermissionAsync(websiteChannelGuid, permissionName, roleIds, cancellationToken);
 
-    private async Task<bool> HasApplicationPermissionAsync(
-        string applicationIdentifier, string permissionName, IReadOnlyList<int> roleIds, CancellationToken cancellationToken)
-    {
-        if (roleIds.Count == 0)
-        {
-            return false;
-        }
-
-        var permissions = await applicationPermissionInfoProvider.Get()
-            .WhereEquals(nameof(ApplicationPermissionInfo.ApplicationName), applicationIdentifier)
-            .WhereEquals(nameof(ApplicationPermissionInfo.PermissionName), permissionName)
-            .WhereIn(nameof(ApplicationPermissionInfo.RoleID), roleIds.ToList())
-            .TopN(1)
-            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
-
-        return permissions.Any();
-    }
+    private Task<bool> HasApplicationPermissionAsync(
+        string applicationIdentifier, string permissionName, IReadOnlyList<int> roleIds, CancellationToken cancellationToken) =>
+        rolePermissions.HasApplicationPermissionAsync(applicationIdentifier, permissionName, roleIds, cancellationToken);
 
     internal static string WebsiteChannelApplicationIdentifier(Guid websiteChannelGuid) =>
-        $"{WebPagesApplication.IDENTIFIER}_{websiteChannelGuid:D}";
+        ContentSyncRolePermissions.WebsiteChannelApplicationIdentifier(websiteChannelGuid);
 
     private async Task<UserInfo?> GetCurrentUserAsync(CancellationToken cancellationToken)
     {

@@ -95,6 +95,7 @@ Four optional toolkit settings, all on the source:
 | `SyncActions` | `true` | Whether editors can sync from the status pages (see [Sync from the status pages](#sync-from-the-status-pages)). Turn it off to keep the pages read-only. |
 | `InstanceLabel` | none | A name for this instance, such as "Staging", shown at the top of the status pages instead of its host (the host shows on hover). |
 | `TargetLabel` | none | A name for the target, such as "Production", shown at the top of the status pages instead of its host (the host shows on hover), and with its host in the sync confirmations. |
+| `DeleteFromSource` | `false` | On a target: whether a source's status pages may delete items that are only here, into this instance's recycle bin (Xperience 30.12.0 and later). See [Delete on the target](#delete-on-the-target). |
 | `FeedbackLinks` | `true` | Whether the status pages show the **Feedback** link, and a one-time line after an editor's first completed sync of each version. Both open the toolkit's GitHub Discussions; nothing is sent from your site. Turn it off to hide both. |
 | `FullReloadOnSwitch` | `false` | Whether switching the channel, workspace or language in the top bar loads the whole page again. Leave it off: the list switches without a reload. Turn it on only if, after a Kentico update, Content synchronization's left menu disappears when you switch, until a toolkit update fixes it. |
 
@@ -304,6 +305,58 @@ scheduled time**, with the time in **Scheduled time**, and a row's own Sync
 restores immediately.
 
 To keep the pages read-only, set `ContentSyncToolkit:SyncActions` to `false`.
+It also hides Move to recycle bin on target.
+
+## Move to recycle bin on the target
+
+Content Sync can't delete anything on the target. When the target turns it on,
+the Pages and Content hub tabs can: items that are on the target but not on
+this instance (**Only on target** and **Deleted here** rows) are moved to the
+target's recycle bin, where they can be restored. Nothing changes on this
+instance. The wording follows Kentico's own **Move to recycle bin** dialog.
+
+**Turn it on, on the target.** Set `ContentSyncToolkit:DeleteFromSource` to
+`true` in the target's configuration. The target needs Xperience 30.12.0 or
+later (it has a recycle bin) and this toolkit version. Until then, the source
+shows no Move to recycle bin on target actions.
+
+**Who can delete.** The editor needs, on this instance, Content hub's
+**Delete** permission in the workspace, or for pages **Access channel** and the
+**Delete** page permission on the channel (or **Manage permissions**). On the
+target there must be a user with the **same user name**, enabled, with the
+permissions Kentico requires to delete the item there: for a page, **Read** and
+**Delete** on the page and every child page moved with it. The target moves
+them as that user, so its recycle bin shows them. Kentico's delete API checks no
+permissions itself, so this check can't be turned off.
+
+**How.** A row's **Move to recycle bin on target** button (the bin), or tick
+rows and use **Move to recycle bin on target** above the list. A side panel,
+**Move to recycle bin on *target*?**, lists before anything is moved:
+
+- the **Pages** and **Content items** that will be moved, and under **Not
+  moved** the ones that won't, with the reason: it's on this instance, its
+  child pages are still here, the target user may not delete it;
+- who is editing it on the target, if someone has it locked: as in Kentico, a
+  locked item can still be moved to the recycle bin, which releases the lock;
+- the **Child pages** moved with a page, as a tree (Kentico moves them with a
+  page's last language variant), and a ticked child page under its ticked
+  parent, counted once;
+- whether it's the item's **last language variant** on the target (the whole
+  item is moved) or its **other language variants** stay;
+- how many items use it on the target;
+- for a page, what happens **after removal**: the same redirect as when it was
+  moved to the recycle bin here, if the page it redirects to is on the target;
+  otherwise the page in its fallback language, or a 404 error. To redirect elsewhere, unpublish the page with a
+  redirect here and sync it instead.
+
+**Move *n* to recycle bin** moves them, and the panel shows what happened to
+each row. The list updates when you close it. At most 100 rows and 200 pages
+(child pages included) at a time. Both instances log it in the Event log
+(source `ContentSyncToolkit`): `DELETEONTARGET` here, `DELETEDFROMSOURCE` on the
+target.
+
+Forms can't be deleted this way: deleting a form removes its submissions, and
+forms have no recycle bin.
 
 ## The Forms tab
 
@@ -508,6 +561,10 @@ it in the target's administration in a new tab, where you can delete it,
 unpublish it, or schedule the unpublish. You need an account on the target;
 sign in there if asked. The link needs the target on this toolkit version or
 later; with an older target, the name is plain text.
+
+If the target turns it on, the **Move to recycle bin on target** button moves
+it to the target's recycle bin from the list; see
+[Move to recycle bin on the target](#move-to-recycle-bin-on-the-target).
 
 If the item was deleted here and is still in the recycle bin (Xperience 30.12.0
 and later), its status reads **Deleted here**, the tooltip says who deleted it

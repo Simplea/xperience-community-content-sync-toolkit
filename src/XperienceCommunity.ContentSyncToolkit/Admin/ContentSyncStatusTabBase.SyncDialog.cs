@@ -22,8 +22,12 @@ internal sealed class ContentSyncDialogBackend(
     ContentSyncDialogSelectionStore selections,
     IContentSyncDialogData data,
     IContentSyncEngine engine,
-    IInfoProvider<ContentLanguageInfo> languageProvider)
+    IInfoProvider<ContentLanguageInfo> languageProvider,
+    Delete.ISourceDeleteService deletes)
 {
+    /// <summary>Delete on target, for the rows' Delete on target dialog. See docs/specs/delete-on-target.md.</summary>
+    public Delete.ISourceDeleteService Deletes => deletes;
+
     public ContentSyncDialogSelectionStore Selections => selections;
 
     public IContentSyncDialogData Data => data;

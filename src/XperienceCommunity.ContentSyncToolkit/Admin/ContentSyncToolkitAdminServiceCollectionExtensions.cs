@@ -15,7 +15,10 @@ public static class ContentSyncToolkitAdminServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         // Scoped: which channels and workspaces are listed depends on the signed-in user.
+        services.TryAddScoped<ContentSyncRolePermissions>();
         services.TryAddScoped<IContentSyncScopeAccess, ContentSyncScopeAccess>();
+        services.TryAddSingleton<Delete.DeleteOnTargetAvailabilityCache>();
+        services.TryAddScoped<Delete.ISourceDeleteService, Delete.SourceDeleteService>();
         services.TryAddScoped<IContentSyncScopeProvider, ContentSyncScopeProvider>();
         services.TryAddScoped<ContentSyncFormScopes>();
         services.TryAddScoped<IContentSyncRecycleBinLookup, ContentSyncRecycleBinLookup>();
