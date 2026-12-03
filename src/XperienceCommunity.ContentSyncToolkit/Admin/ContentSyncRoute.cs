@@ -33,7 +33,9 @@ internal static class ContentSyncRoute
     /// The pinned feedback discussion of this release, created before the package is built (see the
     /// release checklist). Empty for a build without one: the one-time line then opens the form.
     /// </summary>
-    internal const string ReleaseFeedbackUrl = "";
+#pragma warning disable S1075 // This release's feedback discussion, the same for every installation.
+    internal const string ReleaseFeedbackUrl = "https://github.com/Simplea/xperience-community-content-sync-toolkit/discussions/52";
+#pragma warning restore S1075
 
     /// <summary>One side: the label when it's set, otherwise the host; the host on hover when it's hidden or shortened.</summary>
     public static ContentSyncRouteSide Side(string? host, string? label, string fallbackName)

@@ -20,8 +20,8 @@ public class ContentSyncStatusAdminWiringTests
 
     // With the checkbox and Actions columns, the minimums still fit the 905px grid of a 1440px-wide window
     // (8px units, 32px of padding per column), so the list doesn't scroll sideways.
-    [TestCase(1, 64)]
-    [TestCase(2, 112)]
+    [TestCase(1, 81)]
+    [TestCase(2, 113)]
     public void FitColumns_FitsA1440pxWindow(int actionButtons, int actionsWidth)
     {
         string[] names =

@@ -65,9 +65,9 @@ The project is developed and maintained by Andres Villenas at SimpleA.
 
 | Xperience Version | Library Version |
 | ----------------- | --------------- |
-| 30.8.0 or newer   | 1.0.0-beta.5    |
+| 30.8.0 or newer   | 1.0.0-beta.6    |
 
-Runtime-verified on 30.8.0 and 31.9.1.
+Runtime-verified on 30.8.0, 30.9.0, 30.12.0, 31.9.1 and 31.11.0.
 
 See the [compatibility policy](https://github.com/Simplea/xperience-community-content-sync-toolkit/blob/main/docs/Compatibility.md) for the supported range.
 

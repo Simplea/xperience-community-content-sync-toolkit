@@ -618,7 +618,7 @@ internal abstract partial class ContentSyncStatusTabBase(
         new Uri(targetAdminUrl, adminPath.TrimStart('/')).ToString();
 
     // The minimums above fit a 1440px-wide window without the checkbox and Actions columns. The checkbox takes
-    // 49px and Actions 64px with one button or 112px with two, so Name, Content type and Modified by give up
+    // 49px and Actions 81px with one button or 113px with two, so Name, Content type and Modified by give up
     // the difference; they cut long text with an ellipsis anyway. Status keeps room for its widest label,
     // Only on target, at 123px, and Last published for a full date and time at 132px. See Column widths in
     // docs/specs/sync-status-admin-page.md.
@@ -626,7 +626,7 @@ internal abstract partial class ContentSyncStatusTabBase(
     {
         var minimums = actionButtons > 1
             ? new Dictionary<string, int> { [ContentSyncStatusListingSupport.NameColumn] = 20, [ContentSyncStatusListingSupport.ContentTypeColumn] = 10 }
-            : new Dictionary<string, int> { [ContentSyncStatusListingSupport.NameColumn] = 24, [ContentSyncStatusListingSupport.ContentTypeColumn] = 12 };
+            : new Dictionary<string, int> { [ContentSyncStatusListingSupport.NameColumn] = 22, [ContentSyncStatusListingSupport.ContentTypeColumn] = 12 };
         minimums[ContentSyncStatusListingSupport.StatusColumn] = 16;
         minimums[ContentSyncStatusListingSupport.ModifiedByColumn] = 9;
         minimums[ContentSyncStatusListingSupport.LastPublishedColumn] = 17;

@@ -238,11 +238,11 @@ cells show the full text on hover. Before 1.0.0 there were four columns (Name
 column of the 1.0.0 betas.
 Verified live on 31.9.1.
 
-With sync actions the list also has a checkbox column (49px) and Actions (64px with
-Sync, 112px with Sync and Move to recycle bin on target), and the grid is 905px
+With sync actions the list also has a checkbox column (49px) and Actions (81px with
+Sync, 113px with Sync and Move to recycle bin on target), and the grid is 905px
 next to the vertical scrollbar. `FitColumns` lowers the minimums so they still fit:
 Status 16 (the widest label, "Only on target", is 123px), Last published 17 (a
-full date and time is 132px), Modified by 9, and Name 24 and Content type 12 with
+full date and time is 132px), Modified by 9, and Name 22 and Content type 12 with
 one button, or Name 20 and Content type 10 with two. Without this the list
 scrolled sideways at 1440px (fixed in beta.6, found while building Move to recycle bin on
 target).
