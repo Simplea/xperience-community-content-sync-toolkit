@@ -155,16 +155,18 @@ content synchronizations** stays below them.
 The line at the top says which instances are compared, by host name, for
 example **staging.example.com → production.example.com**. Set `InstanceLabel`
 and `TargetLabel` to show names such as **Staging → Production** instead; hover
-a name to see its host. The dot before the target shows how the list's last
+a name to see its host. Confirmations, such as the Move to recycle bin panel,
+name the target with its host, for example **Production (production.example.com)**,
+so you always know which server you're changing. The dot before the target shows how the list's last
 request to it went: green when it answered, red when it didn't (hover it for
 why; the details are in the Event log), grey before the list has loaded. It
 checks nothing on its own.
 
 **Feedback** at the end of the line opens the toolkit's feedback form on GitHub,
 with your toolkit and Xperience versions filled in. After your first completed
-sync with a new version, a line under it asks how the toolkit works for you;
-close it and it doesn't come back until the next version. `FeedbackLinks` hides
-both.
+sync with a new version, a short line takes its place to ask how the toolkit
+works for you; close it and it doesn't come back until the next version.
+`FeedbackLinks` hides both.
 
 Each page shows one channel or workspace in one language, chosen in the top bar
 with Kentico's own dropdowns, as in Kentico's Content hub and Pages:
@@ -187,7 +189,7 @@ item, pending ones first; Xperience remembers that in your browser. On
 Xperience versions before 31.2.0, which can't apply a filter on opening, every
 item is listed, pending ones first.
 
-![Pages tab in Content synchronization, with the language dropdown in the top bar and Hide items in sync applied, listing pages as Incompatible, Unpublished, New, Changed, Moved and Reordered, with Modified by and a Sync button on each row](images/pages-statuses.jpg)
+![Pages tab in Content synchronization: the language dropdown in the top bar, the instances compared (Staging → Production, with a green dot) and a Feedback link above the list, Hide items in sync applied, and pages listed as Incompatible, Unpublished, New, Changed, Moved and Reordered, with Modified by and a Sync button on each row](images/pages-statuses.jpg)
 
 - **Filter** opens the filter panel. All fields are optional and combine:
   - **Only my changes**: lists only the items you last edited on this instance
@@ -267,6 +269,8 @@ In the dialog:
   widget) along with them, as in Kentico's own Sync dialog. It's there from
   Xperience 30.9.0 and starts unticked. Without the Synchronize permission
   for Forms, it's greyed out.
+
+  <img src="images/include-forms.png" width="500" alt="Top of Xperience's Sync dialog: Restore on the target immediately or Postpone restoration on the target, then the Include forms checkbox with an info icon, above Select items and their dependencies to sync">
 - **Detailed selection** lists the selected items with everything that goes
   with them (linked content items, parent pages), so you can leave some out.
   Forms aren't listed there, so a sync from Detailed selection sends none.
@@ -349,6 +353,8 @@ rows and use **Move to recycle bin on target** above the list. A side panel,
   otherwise the page in its fallback language, or a 404 error. To redirect elsewhere, unpublish the page with a
   redirect here and sync it instead.
 
+<img src="images/move-to-recycle-bin.png" width="500" alt="Side panel Move to recycle bin on Production (localhost:27511)?: under Pages, /Seasonal_menu, with After removal: visitors get a 404 error, its last language variant on the target, and one child page; under Not moved, /Articles/Coffee_Beverages_Explained because it's on this instance; a notice that moved items can be restored from the recycle bin on the target, and the Move 2 to recycle bin button">
+
 **Move *n* to recycle bin** moves them, and the panel shows what happened to
 each row. The list updates when you close it. At most 100 rows and 200 pages
 (child pages included) at a time. Both instances log it in the Event log
@@ -376,6 +382,8 @@ form, without a dropdown.
 | Form name | Opens the form in Xperience's Forms application; a form only on the target opens there, in a new tab (↗) |
 | Status | **New**, **Changed**, **Only on target** or **In sync** |
 | Last modified | When the form was last changed here; for a form only on the target, there |
+
+![Forms tab on Xperience 31.11.0, with the Workspace dropdown in the top bar and Staging → Production above the list: Event registration 2027 is Changed, Old survey is Only on target and links to the target, and four forms are In sync](images/forms-tab.png)
 
 A form is **Changed** when anything Content Sync transfers differs: its name,
 fields, Form Builder layout, submit button text, activity logging, access,
@@ -428,7 +436,7 @@ Hover the ⓘ next to **Status** for the same summary in the application:
 
 Hover a status tag for details about that item.
 
-![Content hub tab, with the workspace and language dropdowns in the top bar and Hide items in sync applied, listing items as Unpublished, New, Changed, Not published, Moved here, Only on target and Deleted here](images/content-hub-statuses.jpg)
+![Content hub tab, with the workspace and language dropdowns in the top bar, Staging → Production above the list and Hide items in sync applied, listing items as Unpublished, Changed, Not published, Moved here, Only on target and Deleted here; items not on this instance link to the target and Deleted here shows an In recycle bin link](images/content-hub-statuses.jpg)
 
 ### What each status covers
 
