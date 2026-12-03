@@ -72,11 +72,13 @@ div:has(+ div > .cstk-root) { width: 0; overflow: hidden; }
 .cstk-feedback { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: ${colors.link}; font-size: 13.5px;
   text-decoration: none; white-space: nowrap; }
 .cstk-feedback:hover, .cstk-after a:hover { text-decoration: underline; }
-.cstk-after { display: flex; align-items: center; gap: 10px; background: ${colors.greenSoft}; border-left: 4px solid ${colors.green};
-  border-radius: 6px; padding: 7px 12px; margin: 6px 0 4px; font-size: 14px; color: ${colors.ink}; }
+.cstk-after { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap;
+  background: ${colors.greenSoft}; border-left: 4px solid ${colors.green}; border-radius: 6px; padding: 4px 8px 4px 10px;
+  font-size: 13.5px; color: ${colors.ink}; }
+.cstk-after-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .cstk-after a { color: ${colors.link}; font-weight: 600; text-decoration: none; }
 .cstk-after .cstk-check { display: inline-flex; color: ${colors.green}; }
-.cstk-close { margin-left: auto; display: inline-flex; background: none; border: 0; padding: 2px; cursor: pointer; color: ${colors.muted}; }
+.cstk-close { display: inline-flex; background: none; border: 0; padding: 2px; cursor: pointer; color: ${colors.muted}; }
 `;
 
 const dotColors: Record<RouteState["target"], [string, string]> = {
@@ -261,25 +263,24 @@ export const RouteChip = ({ route }: { route: RouteProps }) => {
             <Side side={route.target} />
           </span>
         </span>
-        {route.feedbackUrl && (
+        {/* After a sync, the thanks line takes the Feedback link's place on the same line: Kentico places
+            the list a fixed height below the header, so a second line would run under Refresh. */}
+        {showAfterSync ? (
+          <div className="cstk-after">
+            <span className="cstk-check"><Icon name="xp-check" /></span>
+            <span className="cstk-after-text" title="Synced. How is the Content Sync Toolkit working for you?">Synced. How is it working for you?</span>
+            <a href={route.afterSyncUrl} target="_blank" rel="noopener noreferrer" onClick={close}>Tell us on GitHub</a>
+            <button type="button" className="cstk-close" aria-label="Don't show this again" onClick={close}>
+              <Icon name="xp-times" />
+            </button>
+          </div>
+        ) : route.feedbackUrl && (
           <a className="cstk-feedback" href={route.feedbackUrl} target="_blank" rel="noopener noreferrer">
             <Icon name="xp-bubble" />
             Feedback
           </a>
         )}
       </div>
-      {showAfterSync && (
-        <div className="cstk-after">
-          <span className="cstk-check"><Icon name="xp-check" /></span>
-          <span>
-            Synced. How is the Content Sync Toolkit working for you?{" "}
-            <a href={route.afterSyncUrl} target="_blank" rel="noopener noreferrer" onClick={close}>Tell us on GitHub</a>
-          </span>
-          <button type="button" className="cstk-close" aria-label="Don't show this again" onClick={close}>
-            <Icon name="xp-times" />
-          </button>
-        </div>
-      )}
     </div>
   );
 };

@@ -238,6 +238,14 @@ cells show the full text on hover. Before 1.0.0 there were four columns (Name
 column of the 1.0.0 betas.
 Verified live on 31.9.1.
 
+With sync actions the list also has a checkbox column (49px) and Actions (64px with
+Sync; 112px if a second row action is added), and the grid is 905px
+next to the vertical scrollbar. `FitColumns` lowers the minimums so they still fit:
+Status 16 (the widest label, "Only on target", is 123px), Last published 17 (a
+full date and time is 132px), Modified by 9, and Name 24 and Content type 12 with
+one button, or Name 20 and Content type 10 with two. Without this the list
+scrolled sideways at 1440px (fixed in beta.6).
+
 **Modified by column.** Who last modified the row's language version on this
 instance (`ContentItemLanguageMetadataModifiedByUserID`; saving a draft counts),
 as the user's full name, or their user name when they have none. Empty for Only
