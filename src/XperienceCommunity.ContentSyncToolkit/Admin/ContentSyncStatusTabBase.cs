@@ -181,6 +181,7 @@ internal abstract partial class ContentSyncStatusTabBase(
         {
             AddSyncActions();
             AddFailedSyncCallout();
+            FitColumns(PageConfiguration.ColumnConfigurations, actionButtons: 1);
         }
 
         if (IsSourceConfigured && (await GetScopesAsync(CancellationToken.None)).Count == 0)
@@ -606,6 +607,29 @@ internal abstract partial class ContentSyncStatusTabBase(
     // An admin path (e.g. /webpages-1/en_68) under the target's administration URL, which ends in a slash.
     internal static string TargetLink(Uri targetAdminUrl, string adminPath) =>
         new Uri(targetAdminUrl, adminPath.TrimStart('/')).ToString();
+
+    // The minimums above fit a 1440px-wide window without the checkbox and Actions columns. The checkbox takes
+    // 49px and Actions 64px with one button or 112px with two, so Name, Content type and Modified by give up
+    // the difference; they cut long text with an ellipsis anyway. Status keeps room for its widest label,
+    // Only on target, at 123px, and Last published for a full date and time at 132px. See Column widths in
+    // docs/specs/sync-status-admin-page.md.
+    internal static void FitColumns(IEnumerable<ColumnConfiguration> columns, int actionButtons)
+    {
+        var minimums = actionButtons > 1
+            ? new Dictionary<string, int> { [ContentSyncStatusListingSupport.NameColumn] = 20, [ContentSyncStatusListingSupport.ContentTypeColumn] = 10 }
+            : new Dictionary<string, int> { [ContentSyncStatusListingSupport.NameColumn] = 24, [ContentSyncStatusListingSupport.ContentTypeColumn] = 12 };
+        minimums[ContentSyncStatusListingSupport.StatusColumn] = 16;
+        minimums[ContentSyncStatusListingSupport.ModifiedByColumn] = 9;
+        minimums[ContentSyncStatusListingSupport.LastPublishedColumn] = 17;
+
+        foreach (var column in columns)
+        {
+            if (minimums.TryGetValue(column.Name, out int minWidth))
+            {
+                column.MinWidth = minWidth;
+            }
+        }
+    }
 
     internal static ColumnConfiguration SortableColumn(
         string name, string caption, int minWidth, int maxWidth, bool searchable = false, string? tooltip = null, SortTypeEnum? defaultDirection = null) =>

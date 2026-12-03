@@ -18,6 +18,31 @@ public class ContentSyncStatusAdminWiringTests
     private static DateTime Day(int year, int month, int day, int hour = 0, int minute = 0) =>
         new(year, month, day, hour, minute, 0, DateTimeKind.Unspecified);
 
+    // With the checkbox and Actions columns, the minimums still fit the 905px grid of a 1440px-wide window
+    // (8px units, 32px of padding per column), so the list doesn't scroll sideways.
+    [TestCase(1, 64)]
+    [TestCase(2, 112)]
+    public void FitColumns_FitsA1440pxWindow(int actionButtons, int actionsWidth)
+    {
+        string[] names =
+        [
+            ContentSyncStatusListingSupport.NameColumn, ContentSyncStatusListingSupport.ContentTypeColumn,
+            ContentSyncStatusListingSupport.StatusColumn, ContentSyncStatusListingSupport.ModifiedByColumn,
+            ContentSyncStatusListingSupport.LastPublishedColumn,
+        ];
+        var columns = names.Select(name => ContentSyncStatusTabBase.SortableColumn(name, name, minWidth: 30, maxWidth: 100)).ToList();
+
+        ContentSyncStatusTabBase.FitColumns(columns, actionButtons);
+
+        int width = 49 + actionsWidth + columns.Sum(column => (column.MinWidth * 8) + 32);
+        Assert.Multiple(() =>
+        {
+            Assert.That(width, Is.LessThanOrEqualTo(905));
+            Assert.That(columns.Single(column => column.Name == ContentSyncStatusListingSupport.StatusColumn).MinWidth * 8, Is.GreaterThanOrEqualTo(123));
+            Assert.That(columns.Single(column => column.Name == ContentSyncStatusListingSupport.LastPublishedColumn).MinWidth * 8, Is.GreaterThanOrEqualTo(132));
+        });
+    }
+
     // The tabs are pages of Kentico's application, so its View permission is what a role is granted.
     // Without it, only administrators could ever open them.
     [Test]
