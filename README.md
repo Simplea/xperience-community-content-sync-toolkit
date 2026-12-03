@@ -36,10 +36,14 @@ instance with its Content Sync target, with what's still pending listed first:
   the target (deleted here, or created there) are moved to the target's recycle
   bin from a row or a selection, after a review of what will be moved. The
   target checks the same user's permissions there. Targets from Xperience 30.12.0.
+- The instances being compared at the top of each tab, with a dot for whether
+  the target answered, and a **Feedback** link to GitHub Discussions with your
+  toolkit and Xperience versions filled in. When the target doesn't answer or
+  rejects the request, the Event log says why.
 - Built for large sites: a tab of 20,000 pages opens in about a third of a
   second.
 
-![Pages tab in Content synchronization, with the language dropdown in the top bar and Hide items in sync applied, listing pages as Incompatible, Unpublished, New, Changed, Moved and Reordered, with Modified by and a Sync button on each row](https://raw.githubusercontent.com/Simplea/xperience-community-content-sync-toolkit/main/docs/images/pages-statuses.jpg)
+![Pages tab in Content synchronization: the language dropdown in the top bar, the instances compared (Staging → Production, with a green dot) and a Feedback link above the list, Hide items in sync applied, and pages listed as Incompatible, Unpublished, New, Changed, Moved and Reordered, with Modified by and a Sync button on each row](https://raw.githubusercontent.com/Simplea/xperience-community-content-sync-toolkit/main/docs/images/pages-statuses.jpg)
 
 Hover a status to see what it's based on and what to do. An incompatible item
 names what the target is missing, in the same words as Kentico's Content Sync

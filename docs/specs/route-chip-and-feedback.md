@@ -92,10 +92,11 @@ counts anything.
 
 ### 3. The one-time line after a sync
 
-The first time an editor's sync from the lists completes, on each version of the toolkit, one line under
-the chip:
+The first time an editor's sync from the lists completes, on each version of the toolkit, a short line
+takes the Feedback link's place, on the chip's line (Kentico places the list a fixed height below the header,
+so a second line would run under Refresh). The text is shortened, with the full sentence on hover:
 
-> ✓ Synced. How is the Content Sync Toolkit working for you? **Tell us on GitHub** &nbsp;&nbsp; ✕
+> ✓ Synced. How is it working for you? **Tell us on GitHub** &nbsp;&nbsp; ✕
 
 - **When:** the chip's `GetRouteState` answer also says whether this user has a sync from the lists that
   completed in the last 24 hours (`ContentSyncTracker`). A failed sync doesn't count.
