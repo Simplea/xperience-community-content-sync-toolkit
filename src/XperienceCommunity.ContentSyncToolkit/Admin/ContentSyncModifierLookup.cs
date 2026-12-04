@@ -83,10 +83,8 @@ internal sealed class ContentSyncModifierLookup(
 
         try
         {
-            var language = (await contentLanguageInfoProvider.Get()
-                .WhereEquals(nameof(ContentLanguageInfo.ContentLanguageName), languageName)
-                .TopN(1)
-                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken)).FirstOrDefault();
+            // Xperience caches languages by code name.
+            var language = await contentLanguageInfoProvider.GetAsync(languageName, cancellationToken);
             if (language is null)
             {
                 return none;
@@ -107,7 +105,7 @@ internal sealed class ContentSyncModifierLookup(
             }
 
             var users = await GetUsersAsync([.. modifierIds.Values.Distinct()], cancellationToken);
-            int? currentUserId = await GetCurrentUserIdAsync(cancellationToken);
+            int? currentUserId = await GetCurrentUserIdAsync();
 
             var result = new Dictionary<Guid, ContentSyncModifier>();
             foreach (var row in await scopeItems.GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
@@ -141,19 +139,10 @@ internal sealed class ContentSyncModifierLookup(
             user => $"{user.FirstName} {user.LastName}".Trim() is { Length: > 0 } fullName ? fullName : user.UserName);
     }
 
-    private async Task<int?> GetCurrentUserIdAsync(CancellationToken cancellationToken)
+    private async Task<int?> GetCurrentUserIdAsync()
     {
+        // The administration's signed-in user, already loaded by Xperience for the request.
         var adminUser = await authenticatedUserAccessor.Get();
-        if (adminUser is null || string.IsNullOrEmpty(adminUser.UserName))
-        {
-            return null;
-        }
-
-        var user = (await userInfoProvider.Get()
-            .WhereEquals(nameof(UserInfo.UserName), adminUser.UserName)
-            .TopN(1)
-            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken)).FirstOrDefault();
-
-        return user?.UserID;
+        return adminUser is null || string.IsNullOrEmpty(adminUser.UserName) ? null : adminUser.UserID;
     }
 }

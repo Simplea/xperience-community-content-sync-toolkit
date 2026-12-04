@@ -180,15 +180,17 @@ Editors know content hub items by the name the Content hub shows ("Guatemala
 Finca El Injerto"), not by the code name (`GuatemalaFincaElInjerto-k3bwkxk3`),
 so the admin page shows, searches and sorts by display names.
 
-- **Content types:** `ClassDisplayName`, from the content type list the
-  inventory already loads.
+- **Content types:** `ClassDisplayName`, read once and kept in Xperience's data
+  cache until a content type changes (see [Lookups and caching](#lookups-and-caching)).
 - **Items:** the display name is stored per language in the item's language
   metadata (`ContentItemLanguageMetadataDisplayName`). Verified live and in the
   generated SQL: the content query doesn't join that table, so it can't return
   the column, and the metadata's Info class is in an `.Internal` namespace. The
   public `IContentItemManager.GetContentItemLanguageMetadata` returns one item
-  per call. The inventory therefore reads the names in one extra query, batched
-  by 1,000 content item IDs, through Kentico's public generic `ObjectQuery`,
+  per call. The inventory therefore reads the names in one extra query for the
+  whole channel or workspace (the item IDs are a subquery on the channel's pages
+  or the workspace's items, not a list sent from the application), through
+  Kentico's public generic `ObjectQuery`,
   naming the object type (`cms.contentitemlanguagemetadata`) and its columns as
   strings. Both exist in 30.8.0 and 31.7.2. This ties the toolkit to an object
   type Kentico treats as internal, so it's a convenience with a fallback: if
@@ -392,9 +394,9 @@ rig):
 
 ### Large inventories
 
-The inventory is read in batches of 5,000 items by content item ID (keyset
+The inventory is read in batches of 20,000 items by content item ID (keyset
 paging): each batch is `WhereGreater(ContentItemID, <highest ID of the previous
-batch>)`, ordered by `ContentItemID`, with `TopN(5000)`, and reading stops at the
+batch>)`, ordered by `ContentItemID`, with `TopN(20000)`, and reading stops at the
 first batch with fewer items. Both the published and the unpublished queries
 (see [Inventory queries](#inventory-queries)) are read this way.
 
@@ -413,7 +415,15 @@ SQL Server):
 square of the inventory size. Each batch also has a fixed cost across every
 content type it covers, which is why batches are large: keyset paging with
 500-item batches still took ~0.9 s for the Content hub query. Display names
-(one more query per 1,000 items) add ~0.1 s, and the comparison ~5-25 ms.
+(one more query) add ~0.1 s, and the comparison ~5-25 ms.
+
+Batches were 5,000 items until 1.0.0-beta.7. With the database in another
+region than the application (a local instance on a cloud database), each
+query is a round trip of 0.1-0.2 s, so the number of queries matters more than
+their size. Measured on a site with ~35,000 Content hub items and an Azure SQL
+database: the inventory took ~2.2 s in 5,000-item batches and 0.7-1.0 s in
+20,000-item ones. Display names batched by 1,000 IDs were another ~35 queries;
+the single query with a subquery replaced them.
 
 The queries also name the columns they read (`Columns(...)`): the content item
 ID, language ID, publish state and last publish date, plus the GUID, code name,
@@ -437,6 +447,45 @@ With both changes, a listing request on a 20,000-item channel takes ~0.3 s
 (paging, sorting, searching) and ~1 s with Refresh, which also fetches the
 target's inventory. Measured with the target on the same machine; a remote
 target adds the transfer of its 7-8 MB response.
+
+### Lookups and caching
+
+Besides the inventory, a list needs the objects around it: the website
+channels and workspaces for the top bar, languages and content types for the
+filters and display names, and the required objects to compare with the
+target's. These change rarely, and Xperience's own admin keeps them in its data
+cache. Until 1.0.0-beta.7 the toolkit read them again for every request, and
+loading a list makes about seven requests (the page, its rows, the counts,
+the dropdowns), so the same lookups ran several times over.
+
+They now follow Kentico's own pattern:
+
+- **Lists of objects** (website channels, workspaces, languages, content types,
+  content type display names, the local required objects) are loaded through
+  `IProgressiveCache` with a cache dependency on the object type's `|all` key
+  (`cms.workspace|all`, `cms.class|all`, and so on), so saving or deleting any
+  such object clears them immediately. The 60-minute duration is only a
+  ceiling.
+- **Single objects** come from `IInfoProvider<T>.GetAsync(name)`, which reads
+  through Xperience's info cache for channels, languages and workspaces.
+- **The signed-in user** is the `AdminApplicationUser` that
+  `IAuthenticatedUserAccessor` already holds, rather than a second read by user
+  name. Whether they're an administrator, and their roles, are read once per
+  request.
+- **Permissions aren't cached across requests.** Which channels and workspaces a
+  user can open is checked on every request against Xperience's own permission
+  service, so a role change applies on the next page load.
+
+The local inventory itself isn't cached: an editor who just published expects
+the list to show it. Verified on the rig with an administrator and a user
+limited to some workspaces: the same channels and workspaces open, with the same
+counts, rows and enabled Sync buttons, before and after the change; renaming a
+workspace shows the new name on the next load.
+
+Measured on the site above (~35,000 Content hub items, Azure SQL database,
+repeat loads): the Pages list went from ~9.5 s to ~2 s and the Content hub list
+from ~10.4 s to ~3.6 s, with the toolkit's own queries per load down from ~44
+to 7 and from ~30 to 9.
 
 ## Comparison rules
 

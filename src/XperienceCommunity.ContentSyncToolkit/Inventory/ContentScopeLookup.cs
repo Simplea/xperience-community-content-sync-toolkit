@@ -27,11 +27,10 @@ internal sealed class ContentScopeLookup(
             return false;
         }
 
-        var channels = await channelInfoProvider.Get()
-            .WhereEquals(nameof(ChannelInfo.ChannelName), channelName)
-            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+        // Xperience caches channels and languages by code name.
+        var channel = await channelInfoProvider.GetAsync(channelName, cancellationToken);
 
-        return channels.Any(channel => channel.ChannelType == ChannelType.Website);
+        return channel?.ChannelType == ChannelType.Website;
     }
 
     public async Task<bool> ContentLanguageExistsAsync(string languageName, CancellationToken cancellationToken)
@@ -41,10 +40,6 @@ internal sealed class ContentScopeLookup(
             return false;
         }
 
-        var languages = await contentLanguageInfoProvider.Get()
-            .WhereEquals(nameof(ContentLanguageInfo.ContentLanguageName), languageName)
-            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
-
-        return languages.Any();
+        return await contentLanguageInfoProvider.GetAsync(languageName, cancellationToken) is not null;
     }
 }

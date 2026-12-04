@@ -106,7 +106,6 @@ internal sealed record ContentSyncFormAccess(IReadOnlySet<int>? ViewableWorkspac
 internal sealed class ContentSyncScopeAccess(
     IAuthenticatedUserAccessor authenticatedUserAccessor,
     IWorkspacePermissionEvaluator workspacePermissionEvaluator,
-    IInfoProvider<UserInfo> userInfoProvider,
     ContentSyncRolePermissions rolePermissions,
     IInfoProvider<WebsiteChannelInfo> websiteChannelInfoProvider,
     IWebPageAclManagerFactory webPageAclManagerFactory,
@@ -121,13 +120,13 @@ internal sealed class ContentSyncScopeAccess(
     // webpages-{id} URL segment.
     public async Task<bool> CanViewWebsiteChannelAsync(Guid websiteChannelGuid, CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync(cancellationToken);
+        var user = await GetCurrentUserAsync();
         if (user is null)
         {
             return false;
         }
 
-        if (user.IsAdministrator())
+        if (IsAdministrator(user))
         {
             return true;
         }
@@ -155,10 +154,10 @@ internal sealed class ContentSyncScopeAccess(
     public async Task<ContentSyncPageVisibility> GetPageVisibilityAsync(
         ContentSyncScope websiteChannel, string languageName, IReadOnlyList<ContentSyncStatusItem> items, CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync(cancellationToken)
+        var user = await GetCurrentUserAsync()
             ?? throw new InvalidOperationException("No signed-in administration user to evaluate page permissions for.");
 
-        if (user.IsAdministrator())
+        if (IsAdministrator(user))
         {
             return ContentSyncPageVisibility.All;
         }
@@ -229,7 +228,7 @@ internal sealed class ContentSyncScopeAccess(
     // otherwise open on an empty list.
     public async Task<bool> HasVisiblePagesAsync(ContentSyncScope websiteChannel, CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync(cancellationToken);
+        var user = await GetCurrentUserAsync();
         if (user is null)
         {
             return false;
@@ -240,7 +239,7 @@ internal sealed class ContentSyncScopeAccess(
             .WhereEquals(WebPageChannelIdColumn, websiteChannel.Id)
             .WhereIn(WebPageContentItemIdColumn, EverPublishedContentItemIds());
 
-        if (user.IsAdministrator())
+        if (IsAdministrator(user))
         {
             return await AnyAsync(pages, cancellationToken);
         }
@@ -296,13 +295,13 @@ internal sealed class ContentSyncScopeAccess(
         ContentSyncScope websiteChannel, IReadOnlyCollection<int> pageIds, CancellationToken cancellationToken)
     {
         var none = new HashSet<int>();
-        var user = await GetCurrentUserAsync(cancellationToken);
+        var user = await GetCurrentUserAsync();
         if (user is null || pageIds.Count == 0)
         {
             return none;
         }
 
-        if (user.IsAdministrator())
+        if (IsAdministrator(user))
         {
             return pageIds.ToHashSet();
         }
@@ -333,13 +332,13 @@ internal sealed class ContentSyncScopeAccess(
     // before 31.11.0 and per workspace from it.
     public async Task<ContentSyncFormAccess> GetFormAccessAsync(CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync(cancellationToken);
+        var user = await GetCurrentUserAsync();
         if (user is null)
         {
             return ContentSyncFormAccess.None;
         }
 
-        if (user.IsAdministrator())
+        if (IsAdministrator(user))
         {
             return ContentSyncFormAccess.All;
         }
@@ -375,13 +374,13 @@ internal sealed class ContentSyncScopeAccess(
 
     public async Task<bool> CanSynchronizeFormsAsync(CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync(cancellationToken);
+        var user = await GetCurrentUserAsync();
         if (user is null)
         {
             return false;
         }
 
-        if (user.IsAdministrator())
+        if (IsAdministrator(user))
         {
             return true;
         }
@@ -417,13 +416,13 @@ internal sealed class ContentSyncScopeAccess(
 
     public async Task<bool> CanDeletePagesAsync(ContentSyncScope websiteChannel, CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync(cancellationToken);
+        var user = await GetCurrentUserAsync();
         if (user is null)
         {
             return false;
         }
 
-        if (user.IsAdministrator())
+        if (IsAdministrator(user))
         {
             return true;
         }
@@ -462,13 +461,13 @@ internal sealed class ContentSyncScopeAccess(
 
     public async Task<ContentSyncRecycleBinAccess> GetRecycleBinAccessAsync(CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync(cancellationToken);
+        var user = await GetCurrentUserAsync();
         if (user is null)
         {
             return ContentSyncRecycleBinAccess.None;
         }
 
-        if (user.IsAdministrator())
+        if (IsAdministrator(user))
         {
             return new ContentSyncRecycleBinAccess(true, true, user.UserID);
         }
@@ -549,8 +548,10 @@ internal sealed class ContentSyncScopeAccess(
         return aclByPage;
     }
 
+    private Task<IReadOnlyList<int>>? currentUserRoleIds;
+
     private Task<IReadOnlyList<int>> GetRoleIdsAsync(UserInfo user, CancellationToken cancellationToken) =>
-        rolePermissions.GetRoleIdsAsync(user.UserID, cancellationToken);
+        currentUserRoleIds ??= rolePermissions.GetRoleIdsAsync(user.UserID, cancellationToken);
 
     private Task<bool> HasChannelPermissionAsync(
         Guid websiteChannelGuid, string permissionName, IReadOnlyList<int> roleIds, CancellationToken cancellationToken) =>
@@ -563,19 +564,22 @@ internal sealed class ContentSyncScopeAccess(
     internal static string WebsiteChannelApplicationIdentifier(Guid websiteChannelGuid) =>
         ContentSyncRolePermissions.WebsiteChannelApplicationIdentifier(websiteChannelGuid);
 
-    private async Task<UserInfo?> GetCurrentUserAsync(CancellationToken cancellationToken)
+    // This service lives for one request, so the user is read once per request rather than once per
+    // channel or check.
+    private Task<UserInfo?>? currentUser;
+
+    private Task<UserInfo?> GetCurrentUserAsync() =>
+        currentUser ??= ReadCurrentUserAsync();
+
+    // The administration's signed-in user is a UserInfo that Xperience has already loaded for the request.
+    private async Task<UserInfo?> ReadCurrentUserAsync()
     {
         var adminUser = await authenticatedUserAccessor.Get();
-        if (adminUser is null || string.IsNullOrEmpty(adminUser.UserName))
-        {
-            return null;
-        }
-
-        var users = await userInfoProvider.Get()
-            .WhereEquals(nameof(UserInfo.UserName), adminUser.UserName)
-            .TopN(1)
-            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
-
-        return users.FirstOrDefault();
+        return adminUser is null || string.IsNullOrEmpty(adminUser.UserName) ? null : adminUser;
     }
+
+    // Administrator status reads the user's roles, so it's worked out once per request.
+    private bool? isAdministrator;
+
+    private bool IsAdministrator(UserInfo user) => isAdministrator ??= user.IsAdministrator();
 }
