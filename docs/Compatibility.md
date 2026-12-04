@@ -343,6 +343,27 @@ consumer would, on both ends of the range:
   Target unavailable row, and `TARGETUNREACHABLE` in the Event log; with it
   started again, `TARGETRECOVERED` and the list back.
 
+### Fewer admin queries (1.0.0-beta.7)
+
+Checked in December 2026, before merging; see Lookups and caching in
+[content-inventory-foundation.md](specs/content-inventory-foundation.md).
+
+- `31.9.1`, the repository's rig, the same scripted round on `main` and on the
+  branch with identical results: both tabs with items in sync shown (display
+  names, no code names), search, the Status and Content type filters, Only my
+  changes, the language and workspace dropdowns, Spanish, and every channel and
+  workspace as an administrator and as a restricted editor (the same ones open,
+  with the same counts, rows and enabled Sync buttons). Then a sync from a
+  page's row (the list reloaded by itself), and caches cleared by Xperience:
+  a renamed workspace showed on the next load, and a role given to or taken
+  from a signed-in editor applied on their next load.
+- `31.11.0`, packed as `1.0.0-beta.7-perf1`: a New page synced from its row,
+  Move to recycle bin on target from a row, the Content hub workspace dropdown,
+  and the Forms tab in each workspace, matching the database.
+- `30.8.0`, the same package: Content hub with display names in English and
+  Spanish, search, the Content type filter, and Pages with Incompatible; no
+  Forms tab.
+
 ## Updating versions
 
 - Retest and update the latest verified version after every Xperience refresh.
